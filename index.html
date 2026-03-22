@@ -1,0 +1,3299 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FocusFlow">
+<meta name="theme-color" content="#2d8c6a">
+<link rel="manifest" id="pwa-manifest">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='115' fill='%232d8c6a'/%3E%3Cpath d='M256 120L136 184l120 60 120-60-120-64zM136 308l120 60 120-60M136 246l120 60 120-60' stroke='white' stroke-width='28' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>FocusFlow – ADHS Begleiter</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+  :root {
+    --green: #2d8c6a;
+    --green-light: #edf7f3;
+    --green-mid: #a8d5c2;
+    --green-dark: #1e6b50;
+    --green-xlight: #f4faf7;
+    --bg: #f7f8f9;
+    --card: #ffffff;
+    --text: #1a1d1e;
+    --text-muted: #6b7280;
+    --text-light: #9ca3af;
+    --border: #e5e9eb;
+    --radius: 14px;
+    --radius-sm: 8px;
+    --shadow: 0 1px 4px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.04);
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.05);
+    --nav-height: 64px;
+    --font: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg);
+    font-family: var(--font);
+    color: var(--text);
+    display: flex;
+    justify-content: center;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  #app {
+    width: 100%;
+    max-width: 480px;
+    min-height: 100vh;
+    position: relative;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+  }
+  .screen { display: none; flex-direction: column; flex: 1; padding-bottom: calc(var(--nav-height) + 16px); overflow-y: auto; }
+  .screen.active { display: flex; }
+
+  /* HEADER */
+  .header {
+    background: var(--card);
+    padding: 18px 20px 14px;
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 10;
+  }
+  .header-top { display: flex; align-items: center; justify-content: space-between; }
+  .header h1 { font-size: 20px; font-weight: 800; color: var(--text); letter-spacing: -0.5px; }
+  .header-sub { font-size: 13px; color: var(--text-muted); margin-top: 2px; font-weight: 400; }
+  .avatar {
+    width: 34px; height: 34px;
+    background: var(--green-light);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700; color: var(--green-dark);
+    letter-spacing: -0.5px;
+  }
+
+  /* CONTENT */
+  .content { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+
+  /* SECTION LABEL */
+  .section-label {
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.8px; color: var(--text-light);
+    padding: 0 2px;
+  }
+
+  /* CARDS */
+  .card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 18px;
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--border);
+  }
+  .card-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-light); margin-bottom: 6px; }
+  .card-title { font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 3px; }
+  .card-sub { font-size: 13px; color: var(--text-muted); line-height: 1.55; }
+
+  /* FOCUS CARD */
+  .focus-card {
+    background: var(--green-dark);
+    border: none;
+    box-shadow: 0 4px 20px rgba(30,107,80,0.18);
+  }
+  .focus-card .card-label { color: rgba(255,255,255,0.6); }
+  .focus-input {
+    width: 100%; background: rgba(255,255,255,0.12);
+    border: 1.5px solid rgba(255,255,255,0.25);
+    border-radius: var(--radius-sm); padding: 10px 14px;
+    color: white; font-size: 14px; font-family: var(--font);
+    margin-top: 8px; outline: none; font-weight: 500;
+  }
+  .focus-input::placeholder { color: rgba(255,255,255,0.5); }
+  .focus-input:focus { background: rgba(255,255,255,0.18); border-color: rgba(255,255,255,0.5); }
+
+  /* NAV CARDS */
+  .nav-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .nav-card {
+    background: var(--card); border-radius: var(--radius); padding: 16px 14px;
+    box-shadow: var(--shadow-sm); border: 1px solid var(--border);
+    cursor: pointer; transition: transform 0.12s, box-shadow 0.12s;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .nav-card:active { transform: scale(0.97); box-shadow: none; }
+  .nav-card-icon {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: var(--green-light); display: flex;
+    align-items: center; justify-content: center;
+  }
+  .nav-card-icon svg { width: 18px; height: 18px; stroke: var(--green-dark); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .nav-card .nc-title { font-size: 13px; font-weight: 700; color: var(--text); }
+  .nav-card .nc-sub { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+
+  /* PROGRESS PILL */
+  .progress-pill {
+    background: var(--card); border-radius: var(--radius); padding: 14px 16px;
+    display: flex; align-items: center; gap: 12px;
+    box-shadow: var(--shadow-sm); border: 1px solid var(--border);
+  }
+  .prog-icon-box {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: var(--green-light); flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .prog-icon-box svg { width: 18px; height: 18px; stroke: var(--green-dark); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .prog-text { flex: 1; }
+  .prog-title { font-size: 13px; font-weight: 700; color: var(--text); }
+  .prog-sub { font-size: 12px; color: var(--text-muted); margin-top: 1px; }
+  .prog-bar-wrap { height: 4px; background: var(--green-light); border-radius: 10px; margin-top: 7px; }
+  .prog-bar { height: 4px; background: var(--green); border-radius: 10px; transition: width 0.4s; }
+
+  /* SLOT CARDS */
+  .slot-card { background: var(--card); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow-sm); border: 1px solid var(--border); }
+  .slot-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .slot-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); flex-shrink: 0; }
+  .slot-dot.mid { background: #f59e0b; }
+  .slot-dot.eve { background: #6366f1; }
+  .slot-title { font-size: 13px; font-weight: 700; color: var(--text); }
+  .slot-items { display: flex; flex-direction: column; gap: 7px; }
+  .slot-item {
+    display: flex; align-items: center; gap: 10px; padding: 9px 12px;
+    background: var(--bg); border-radius: var(--radius-sm); border: 1px solid var(--border);
+  }
+  .slot-item input[type="text"] {
+    flex: 1; border: none; background: transparent; font-size: 13px;
+    color: var(--text); outline: none; font-family: var(--font);
+  }
+  .slot-item input[type="text"]::placeholder { color: var(--text-light); }
+  .slot-cb { width: 16px; height: 16px; accent-color: var(--green); cursor: pointer; flex-shrink: 0; }
+  .slot-item.done input { text-decoration: line-through; color: var(--text-light); }
+
+  /* TIMER */
+  .timer-card { background: var(--card); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow-sm); border: 1px solid var(--border); }
+  .timer-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-light); text-align: center; margin-bottom: 8px; }
+  .timer-display { font-size: 52px; font-weight: 800; color: var(--text); text-align: center; letter-spacing: -2px; margin: 8px 0 16px; font-variant-numeric: tabular-nums; }
+  .timer-btns { display: flex; gap: 6px; justify-content: center; margin-bottom: 14px; }
+  .timer-preset {
+    padding: 6px 14px; border-radius: 50px; border: 1.5px solid var(--border);
+    background: var(--bg); color: var(--text-muted); font-size: 12px; font-weight: 600;
+    cursor: pointer; font-family: var(--font);
+  }
+  .timer-preset:hover { border-color: var(--green); color: var(--green-dark); background: var(--green-light); }
+  .timer-ctrl { display: flex; gap: 12px; justify-content: center; }
+  .btn-round {
+    width: 46px; height: 46px; border-radius: 50%; border: none; cursor: pointer;
+    font-size: 16px; display: flex; align-items: center; justify-content: center;
+    transition: transform 0.1s; font-family: var(--font);
+  }
+  .btn-round:active { transform: scale(0.93); }
+  .btn-start { background: var(--green); color: white; }
+  .btn-stop { background: var(--bg); color: var(--text-muted); border: 1.5px solid var(--border); }
+  .btn-reset { background: var(--bg); color: var(--text-muted); border: 1.5px solid var(--border); }
+
+  /* MODULE LIST */
+  .module-list { display: flex; flex-direction: column; gap: 10px; }
+  .module-item {
+    background: var(--card); border-radius: var(--radius); padding: 16px;
+    box-shadow: var(--shadow-sm); border: 1px solid var(--border);
+    cursor: pointer; transition: transform 0.12s;
+  }
+  .module-item:active { transform: scale(0.98); }
+  .module-item-header { display: flex; align-items: center; gap: 12px; }
+  .module-icon-box {
+    width: 42px; height: 42px; background: var(--green-light);
+    border-radius: 12px; display: flex; align-items: center;
+    justify-content: center; flex-shrink: 0;
+  }
+  .module-icon-box svg { width: 20px; height: 20px; stroke: var(--green-dark); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .module-info { flex: 1; }
+  .module-name { font-size: 14px; font-weight: 700; color: var(--text); }
+  .module-steps-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .module-prog { margin-top: 10px; }
+  .module-prog-bar-wrap { height: 3px; background: var(--green-light); border-radius: 10px; margin-top: 4px; }
+  .module-prog-bar { height: 3px; background: var(--green); border-radius: 10px; }
+  .badge { font-size: 11px; background: var(--green-light); color: var(--green-dark); padding: 3px 9px; border-radius: 50px; font-weight: 700; }
+  .badge-done { background: var(--green); color: white; }
+  .locked-badge { font-size: 11px; color: var(--text-light); font-weight: 500; }
+
+  /* STEP VIEW */
+  #step-view { display: none; flex-direction: column; flex: 1; padding-bottom: calc(var(--nav-height) + 16px); overflow-y: auto; }
+  #step-view.visible { display: flex; }
+  .step-header {
+    background: var(--card); padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 12px;
+    position: sticky; top: 0; z-index: 10;
+  }
+  .btn-back {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 7px 12px;
+    cursor: pointer; font-size: 13px; color: var(--text-muted);
+    font-weight: 600; font-family: var(--font);
+  }
+  .step-header-info { flex: 1; }
+  .step-header-title { font-size: 13px; font-weight: 700; color: var(--text); }
+  .step-progress-text { font-size: 12px; color: var(--text-muted); margin-top: 1px; }
+  .step-prog-bar-wrap { height: 3px; background: var(--green-light); margin-top: 7px; border-radius: 10px; }
+  .step-prog-bar { height: 3px; background: var(--green); border-radius: 10px; transition: width 0.4s; }
+  .step-content { padding: 24px 20px; display: flex; flex-direction: column; gap: 18px; flex: 1; }
+  .step-type-badge {
+    display: inline-block; padding: 3px 10px; border-radius: 50px;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase;
+  }
+  .badge-psycho { background: #eff6ff; color: #3b82f6; }
+  .badge-skill { background: var(--green-light); color: var(--green-dark); }
+  .step-title-big { font-size: 22px; font-weight: 800; color: var(--text); line-height: 1.2; letter-spacing: -0.5px; }
+  .step-body { font-size: 14px; color: #374151; line-height: 1.75; }
+  .step-body b { color: var(--green-dark); font-weight: 700; }
+  .exercise-card {
+    background: var(--green-xlight); border-radius: var(--radius);
+    padding: 18px; border: 1px solid var(--green-mid);
+  }
+  .exercise-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--green-dark); margin-bottom: 8px; }
+  .exercise-prompt { font-size: 13px; color: var(--text); margin-bottom: 12px; line-height: 1.6; font-weight: 500; }
+  .exercise-textarea {
+    width: 100%; border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+    padding: 11px 13px; font-size: 13px; font-family: var(--font); color: var(--text);
+    background: white; resize: none; min-height: 80px; outline: none; line-height: 1.6;
+  }
+  .exercise-textarea:focus { border-color: var(--green); }
+  .exercise-check { display: flex; align-items: center; gap: 10px; margin-top: 12px; cursor: pointer; }
+  .exercise-check input { width: 18px; height: 18px; accent-color: var(--green); }
+  .exercise-check span { font-size: 13px; color: var(--text); font-weight: 500; }
+  .context-toggle { display: flex; gap: 8px; margin-bottom: 10px; }
+  .ctx-btn {
+    flex: 1; padding: 8px 12px; border-radius: var(--radius-sm);
+    border: 1.5px solid var(--border); background: white;
+    color: var(--text-muted); font-size: 12px; font-weight: 600;
+    cursor: pointer; font-family: var(--font);
+  }
+  .ctx-btn.active { background: var(--green); color: white; border-color: var(--green); }
+  .ctx-example {
+    font-size: 12px; color: var(--text-muted); font-style: italic;
+    padding: 8px 12px; background: white; border-radius: var(--radius-sm);
+    border: 1px solid var(--border); line-height: 1.5;
+  }
+  .step-nav { display: flex; gap: 10px; padding: 16px 20px 20px; }
+  .btn-prev {
+    flex: 1; padding: 13px; border-radius: var(--radius); border: 1.5px solid var(--border);
+    background: white; color: var(--text-muted); font-size: 14px; font-weight: 700;
+    cursor: pointer; font-family: var(--font);
+  }
+  .btn-next {
+    flex: 2; padding: 13px; border-radius: var(--radius); border: none;
+    background: var(--green); color: white; font-size: 14px; font-weight: 700;
+    cursor: pointer; transition: background 0.2s; font-family: var(--font);
+  }
+  .btn-next:hover { background: var(--green-dark); }
+  .btn-finish { background: #f59e0b; }
+  .btn-finish:hover { background: #d97706; }
+
+  /* WISSEN */
+  .wissen-card { background: var(--card); border-radius: 14px; border: 1px solid var(--border); padding: 10px 12px; display:flex; align-items:flex-start; gap:10px; margin-bottom:8px; cursor:pointer; transition: background 0.15s, border-color 0.15s; }
+  .wissen-card:hover { background: var(--green-xlight); border-color: var(--green-mid); }
+  .wissen-icon { width:26px; height:26px; border-radius:50%; background:var(--green-xlight); display:flex; align-items:center; justify-content:center; color:var(--green); font-size:14px; flex-shrink:0; }
+  .wissen-main { flex:1; }
+  .wissen-title { font-size:14px; font-weight:700; color:var(--text); margin-bottom:2px; }
+  .wissen-sub { font-size:12px; color:var(--text-muted); }
+  .wissen-pill { font-size:11px; color:var(--text-muted); padding:2px 6px; border-radius:999px; border:1px solid var(--border); white-space:nowrap; }
+  .wissen-detail-card { background:var(--card); border-radius:14px; border:1px solid var(--border); padding:14px 16px; }
+  .wissen-detail-title { font-size:17px; font-weight:800; margin-bottom:4px; color:var(--text); }
+  .wissen-detail-tag { font-size:11px; color:var(--text-muted); margin-bottom:10px; text-transform:uppercase; letter-spacing:0.06em; }
+  .wissen-detail-body { font-size:13px; color:var(--text); line-height:1.6; }
+  .wissen-detail-body ul { padding-left:18px; margin:6px 0 10px; }
+  .wissen-detail-body li { margin-bottom:4px; }
+  .wissen-callout { font-size:12px; color:var(--text-muted); background:var(--bg); border-radius:10px; border:1px solid var(--border); padding:8px 10px; margin:10px 0; line-height:1.5; }
+
+  /* ATEM WIDGET */
+  .atem-widget { padding: 14px 16px 16px; }
+  .atem-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 14px; }
+  .atem-title { font-size: 15px; font-weight: 700; color: var(--text); margin-top: 2px; }
+  .atem-mode-btns { display: flex; gap: 6px; }
+  .atem-mode-btn { font-size: 11px; font-weight: 600; padding: 4px 8px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--bg); color: var(--text-muted); cursor: pointer; transition: all 0.15s; font-family: var(--font); }
+  .atem-mode-btn.active { background: var(--green); color: #fff; border-color: var(--green); }
+  .atem-circle-wrap { position: relative; width: 120px; height: 120px; margin: 0 auto 14px; }
+  .atem-ring { width: 120px; height: 120px; transform: rotate(-90deg); }
+  .atem-ring-bg { fill: none; stroke: var(--border); stroke-width: 6; }
+  .atem-ring-progress { fill: none; stroke: var(--green); stroke-width: 6; stroke-linecap: round;
+    stroke-dasharray: 326.7; stroke-dashoffset: 326.7; transition: stroke-dashoffset 0.9s linear, stroke 0.3s; }
+  .atem-inner { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+    text-align: center; pointer-events: none; }
+  .atem-phase { font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 2px; }
+  .atem-count { font-size: 28px; font-weight: 800; color: var(--green); line-height: 1; }
+  .atem-footer { display: flex; align-items: center; justify-content: space-between; }
+  .atem-cycles { font-size: 12px; color: var(--text-muted); }
+  .atem-start-btn { font-size: 13px; font-weight: 700; padding: 8px 18px; border-radius: 999px;
+    border: none; background: var(--green); color: #fff; cursor: pointer; font-family: var(--font); transition: opacity 0.15s; }
+  .atem-start-btn:active { opacity: 0.8; }
+
+  /* PMR */
+  .pmr-card { padding: 14px 16px 16px; }
+  .pmr-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 0; }
+  .pmr-title { font-size: 15px; font-weight: 700; color: var(--text); margin-top: 2px; }
+  .pmr-toggle-btn { font-size: 13px; font-weight: 700; padding: 7px 16px; border-radius: 999px;
+    border: none; background: var(--green); color: #fff; cursor: pointer; font-family: var(--font); white-space: nowrap; }
+  .pmr-body { margin-top: 14px; }
+  .pmr-intro { font-size: 12px; color: var(--text-muted); line-height: 1.5; margin-bottom: 12px; }
+  .pmr-progress-wrap { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+  .pmr-progress-bar { flex: 1; height: 5px; background: var(--border); border-radius: 99px; overflow: hidden; }
+  .pmr-progress-bar div { height: 100%; background: var(--green); border-radius: 99px; transition: width 0.4s; }
+  .pmr-step-count { font-size: 11px; color: var(--text-muted); white-space: nowrap; }
+  .pmr-phase-card { background: var(--bg); border-radius: 12px; padding: 16px; text-align: center; margin-bottom: 12px; }
+  .pmr-phase-icon { font-size: 32px; margin-bottom: 6px; }
+  .pmr-phase-name { font-size: 16px; font-weight: 800; color: var(--text); margin-bottom: 4px; }
+  .pmr-phase-instr { font-size: 12px; color: var(--text-muted); line-height: 1.5; margin-bottom: 14px; }
+  .pmr-timer-wrap { position: relative; width: 80px; height: 80px; margin: 0 auto; }
+  .pmr-ring { width: 80px; height: 80px; transform: rotate(-90deg); }
+  .pmr-ring-bg { fill: none; stroke: var(--border); stroke-width: 5; }
+  .pmr-ring-fg { fill: none; stroke: var(--green); stroke-width: 5; stroke-linecap: round;
+    stroke-dasharray: 213.6; stroke-dashoffset: 213.6; transition: stroke-dashoffset 0.9s linear, stroke 0.3s; }
+  .pmr-timer-inner { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); text-align: center; }
+  .pmr-timer-label { font-size: 9px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .pmr-timer-sec { font-size: 20px; font-weight: 800; color: var(--green); line-height: 1.1; }
+  .pmr-footer { display: flex; gap: 8px; justify-content: flex-end; }
+  .pmr-skip-btn, .pmr-stop-btn { font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--bg); color: var(--text-muted); cursor: pointer; font-family: var(--font); }
+  .pmr-done { text-align: center; padding: 20px 0 8px; }
+  .pmr-done-icon { font-size: 36px; margin-bottom: 8px; }
+  .pmr-done-title { font-size: 17px; font-weight: 800; color: var(--text); margin-bottom: 4px; }
+  .pmr-done-sub { font-size: 13px; color: var(--text-muted); margin-bottom: 14px; line-height: 1.5; }
+  .pmr-restart-btn { font-size: 13px; font-weight: 700; padding: 8px 20px; border-radius: 999px;
+    border: none; background: var(--green); color: #fff; cursor: pointer; font-family: var(--font); }
+
+  /* DIALOG */
+  .dialog-card { padding: 14px 16px 16px; }
+  .dialog-chat { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; min-height: 40px; }
+  .dialog-bubble { max-width: 85%; padding: 10px 13px; border-radius: 16px; font-size: 13px; line-height: 1.5; animation: bubbleIn 0.2s ease; }
+  @keyframes bubbleIn { from { opacity:0; transform: translateY(6px); } to { opacity:1; transform: none; } }
+  .dialog-bubble.coach { background: var(--green-xlight); border: 1px solid var(--green-mid); color: var(--text); border-bottom-left-radius: 4px; align-self: flex-start; }
+  .dialog-bubble.coach b { color: var(--green); }
+  .dialog-bubble.user { background: var(--green); color: #fff; border-bottom-right-radius: 4px; align-self: flex-end; }
+  .dialog-bubble.tip { background: var(--bg); border: 1px solid var(--border); color: var(--text); border-radius: 12px; align-self: flex-start; max-width: 100%; }
+  .dialog-bubble.tip .tip-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--green); margin-bottom: 4px; }
+  .dialog-options { display: flex; flex-direction: column; gap: 7px; }
+  .dialog-opt-btn { text-align: left; background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+    padding: 10px 13px; font-size: 13px; font-family: var(--font); color: var(--text); cursor: pointer;
+    transition: background 0.15s, border-color 0.15s; font-weight: 500; }
+  .dialog-opt-btn:hover { background: var(--green-xlight); border-color: var(--green-mid); }
+  .dialog-restart-wrap { text-align: center; margin-top: 8px; }
+  .dialog-restart-btn { font-size: 12px; font-weight: 600; padding: 7px 16px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--bg); color: var(--text-muted); cursor: pointer; font-family: var(--font); }
+
+  /* BRAIN DUMP */
+  .braindump-card { padding: 14px 16px 16px; }
+  .braindump-textarea { width: 100%; box-sizing: border-box; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 12px; font-size: 13px; font-family: var(--font); color: var(--text);
+    line-height: 1.6; resize: none; outline: none; transition: border-color 0.15s; margin-top: 8px; }
+  .braindump-textarea:focus { border-color: var(--green); }
+  .braindump-actions { display: flex; gap: 8px; margin-top: 10px; justify-content: flex-end; }
+  .braindump-btn-sort { font-size: 12px; font-weight: 700; padding: 7px 14px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--bg); color: var(--text); cursor: pointer; font-family: var(--font); }
+  .braindump-btn-save { font-size: 12px; font-weight: 700; padding: 7px 14px; border-radius: 999px;
+    border: none; background: var(--green); color: #fff; cursor: pointer; font-family: var(--font); }
+  .braindump-sorted { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 12px; }
+  .braindump-sort-title { font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; }
+  .braindump-item { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--bg); margin-bottom: 6px; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+  .braindump-item.selected { border-color: var(--green); background: var(--green-xlight); }
+  .braindump-item-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); flex-shrink: 0; transition: background 0.15s; }
+  .braindump-item.selected .braindump-item-dot { background: var(--green); }
+  .braindump-item-text { font-size: 13px; color: var(--text); flex: 1; }
+  .braindump-btn-focus { margin-top: 8px; width: 100%; font-size: 13px; font-weight: 700; padding: 9px;
+    border-radius: 10px; border: none; background: var(--green); color: #fff; cursor: pointer; font-family: var(--font); }
+  .braindump-history { margin-top: 14px; }
+  .braindump-history-entry { background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 12px; margin-bottom: 6px; }
+  .braindump-history-date { font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
+  .braindump-history-text { font-size: 12px; color: var(--text); line-height: 1.5; white-space: pre-wrap; }
+  .braindump-history-del { float: right; background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 14px; padding: 0; margin-left: 6px; }
+
+  /* IN-APP BANNER */
+  .inapp-banner { margin-bottom: 10px; }
+  .inapp-banner-msg { background: var(--green-xlight); border: 1px solid var(--green-mid);
+    border-radius: 10px; padding: 9px 12px; font-size: 13px; color: var(--text); margin-bottom: 6px; line-height: 1.4; }
+
+  /* REMINDER */
+  .reminder-card { padding: 14px 16px; }
+  .reminder-permission-row { display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    background: var(--bg); border-radius: 10px; padding: 10px 12px; margin-bottom: 14px; border: 1px solid var(--border); }
+  .reminder-perm-text { font-size: 12px; color: var(--text-muted); line-height: 1.4; flex:1; }
+  .reminder-perm-btn { font-size: 12px; font-weight: 700; padding: 6px 12px; border-radius: 999px;
+    border: none; background: var(--green); color: #fff; cursor: pointer; font-family: var(--font); white-space: nowrap; }
+  .reminder-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0;
+    border-bottom: 1px solid var(--border); gap: 8px; }
+  .reminder-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .reminder-info { flex: 1; min-width: 0; }
+  .reminder-name { font-size: 13px; font-weight: 700; color: var(--text); }
+  .reminder-sub { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+  .reminder-controls { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .reminder-time-input { font-size: 12px; font-family: var(--font); font-weight: 600; color: var(--text);
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 4px 6px; width: 78px; }
+  .reminder-toggle { position: relative; display: inline-block; width: 38px; height: 22px; flex-shrink: 0; }
+  .reminder-toggle input { opacity: 0; width: 0; height: 0; }
+  .rtoggle-slider { position: absolute; cursor: pointer; inset: 0; background: var(--border); border-radius: 999px; transition: background 0.2s; }
+  .rtoggle-slider:before { content: ""; position: absolute; width: 16px; height: 16px; left: 3px; bottom: 3px;
+    background: #fff; border-radius: 50%; transition: transform 0.2s; }
+  .reminder-toggle input:checked + .rtoggle-slider { background: var(--green); }
+  .reminder-toggle input:checked + .rtoggle-slider:before { transform: translateX(16px); }
+
+  /* CHECK-IN */
+  .checkin-label { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
+  .checkin-val { font-size: 18px; font-weight: 800; color: var(--green); }
+  .slider-wrap { padding: 2px 0 10px; }
+  input[type=range] { width: 100%; accent-color: var(--green); height: 4px; }
+  .slider-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-light); margin-top: 2px; }
+  .history-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 14px; background: var(--card); border-radius: var(--radius-sm);
+    border: 1px solid var(--border); margin-bottom: 7px; font-size: 13px;
+  }
+  .history-date { color: var(--text-muted); font-weight: 500; }
+  .history-scores { display: flex; gap: 6px; }
+  .score-chip {
+    background: var(--green-light); color: var(--green-dark);
+    padding: 2px 8px; border-radius: 50px; font-weight: 700; font-size: 11px;
+  }
+
+  /* BOTTOM NAV */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 100%; max-width: 480px;
+    background: var(--card); border-top: 1px solid var(--border);
+    display: flex; height: var(--nav-height); z-index: 100;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .nav-btn {
+    flex: 1; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 2px; background: transparent;
+    border: none; cursor: pointer; padding: 6px 2px;
+    color: var(--text-light); font-size: 9px; font-weight: 600;
+    font-family: var(--font); letter-spacing: 0.2px; text-transform: uppercase;
+    transition: color 0.15s; min-width: 0;
+  }
+  .nav-btn svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+  .nav-btn.active { color: var(--green); }
+
+  /* UTILS */
+  .btn-primary {
+    width: 100%; padding: 13px; border-radius: var(--radius); border: none;
+    background: var(--green); color: white; font-size: 14px; font-weight: 700;
+    cursor: pointer; transition: background 0.2s; font-family: var(--font);
+  }
+  .btn-primary:hover { background: var(--green-dark); }
+  .divider { height: 1px; background: var(--border); }
+  .empty-state { text-align: center; padding: 32px 16px; color: var(--text-light); font-size: 13px; }
+  .celebrate { text-align: center; padding: 40px 20px; }
+  .celebrate .big-icon {
+    width: 72px; height: 72px; background: var(--green-light);
+    border-radius: 50%; margin: 0 auto 20px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .celebrate .big-icon svg { width: 36px; height: 36px; stroke: var(--green-dark); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .celebrate h2 { font-size: 22px; font-weight: 800; color: var(--text); margin-bottom: 8px; letter-spacing: -0.5px; }
+  .celebrate p { font-size: 14px; color: var(--text-muted); line-height: 1.65; }
+  .source-card { background: var(--green-xlight); border: 1px solid var(--green-mid); border-radius: var(--radius); padding: 14px 16px; }
+  .source-card .card-sub { font-size: 12px; color: #374151; }
+
+  /* ONBOARDING */
+  #screen-onboarding {
+    background: var(--green-dark); justify-content: center; align-items: center;
+    min-height: 100vh; padding: 36px 28px 28px; text-align: center;
+  }
+  .onb-logo { width: 68px; height: 68px; background: rgba(255,255,255,0.15); border-radius: 18px; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; }
+  .onb-logo svg { width: 34px; height: 34px; stroke: white; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .onb-title { font-size: 30px; font-weight: 800; color: white; letter-spacing: -1px; margin-bottom: 6px; }
+  .onb-sub { font-size: 14px; color: rgba(255,255,255,0.7); margin-bottom: 32px; }
+  .onb-step { display: none; flex-direction: column; align-items: center; width: 100%; }
+  .onb-step.active { display: flex; }
+  .onb-dots { display: flex; gap: 6px; justify-content: center; margin-bottom: 24px; }
+  .onb-dot { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,0.3); }
+  .onb-dot.active { background: white; }
+  .onb-step-title { font-size: 20px; font-weight: 800; color: white; margin-bottom: 8px; }
+  .onb-step-body { font-size: 14px; color: rgba(255,255,255,0.75); line-height: 1.65; margin-bottom: 24px; }
+  .onb-features { text-align: left; width: 100%; margin-bottom: 28px; display: flex; flex-direction: column; gap: 10px; }
+  .onb-feat { display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,0.1); border-radius: 10px; padding: 10px 13px; }
+  .onb-feat svg { width: 16px; height: 16px; stroke: white; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+  .onb-feat-title { font-size: 13px; font-weight: 700; color: white; }
+  .onb-feat-sub { font-size: 11px; color: rgba(255,255,255,0.65); margin-top: 1px; }
+  .onb-input { width: 100%; padding: 14px 16px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.12); color: white; font-size: 16px; font-family: var(--font); outline: none; margin-bottom: 14px; text-align: center; }
+  .onb-input::placeholder { color: rgba(255,255,255,0.45); }
+  .onb-input:focus { border-color: rgba(255,255,255,0.65); }
+  .onb-btn { width: 100%; padding: 15px; border-radius: 13px; border: none; background: white; color: var(--green-dark); font-size: 15px; font-weight: 800; cursor: pointer; font-family: var(--font); }
+  .onb-btn-ghost { background: transparent; color: rgba(255,255,255,0.6); border: 1.5px solid rgba(255,255,255,0.25); font-weight: 600; margin-top: 10px; font-size: 14px; }
+
+  /* DARK MODE */
+  [data-theme="dark"] {
+    --green: #3dba8a; --green-light: #1a3d2e; --green-mid: #2a5c42;
+    --green-dark: #3dba8a; --green-xlight: #152d22; --bg: #0f1117;
+    --card: #1a1d24; --text: #f0f2f5; --text-muted: #8b9299;
+    --text-light: #555e68; --border: #2a2d35;
+    --shadow: 0 1px 4px rgba(0,0,0,0.3), 0 4px 16px rgba(0,0,0,0.2);
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.25);
+  }
+  [data-theme="dark"] body,[data-theme="dark"] #app { background: #0f1117; }
+  [data-theme="dark"] .header,[data-theme="dark"] .step-header,[data-theme="dark"] .step-nav,[data-theme="dark"] .bottom-nav { background: #1a1d24; border-color: #2a2d35; }
+  [data-theme="dark"] #step-view,[data-theme="dark"] .step-content { background: #0f1117; }
+  [data-theme="dark"] .card,[data-theme="dark"] .module-item,[data-theme="dark"] .nav-card,[data-theme="dark"] .slot-card { background: #1a1d24; border-color: #2a2d35; }
+  [data-theme="dark"] .focus-card,[data-theme="dark"] .exercise-card,[data-theme="dark"] .source-card { background: #1a3d2e; border-color: #2a5c42; }
+  [data-theme="dark"] .slot-item { background: #0f1117; border-color: #2a2d35; }
+  [data-theme="dark"] .exercise-textarea { background: #0f1117; color: #f0f2f5; border-color: #2a2d35; }
+  [data-theme="dark"] .exercise-textarea:focus { border-color: #3dba8a; }
+  [data-theme="dark"] .ctx-btn { background: #1a1d24; color: #8b9299; border-color: #2a2d35; }
+  [data-theme="dark"] .ctx-btn.active { background: #1a3d2e; color: #3dba8a; border-color: #2a5c42; }
+  [data-theme="dark"] .ctx-example { background: #1a1d24; border-color: #2a2d35; color: #8b9299; }
+  [data-theme="dark"] .btn-prev,[data-theme="dark"] .btn-stop,[data-theme="dark"] .btn-reset { background: #1a1d24; border-color: #2a2d35; color: #8b9299; }
+  [data-theme="dark"] .btn-back { color: #3dba8a; }
+  [data-theme="dark"] .timer-preset { background: #1a1d24; color: #8b9299; border-color: #2a2d35; }
+  [data-theme="dark"] .timer-preset.active { background: #1a3d2e; color: #3dba8a; border-color: #2a5c42; }
+  [data-theme="dark"] .module-prog-bar-wrap,[data-theme="dark"] .step-prog-bar-wrap { background: #2a2d35; }
+  [data-theme="dark"] .focus-input { color: #f0f2f5; }
+  [data-theme="dark"] .focus-input::placeholder,[data-theme="dark"] input::placeholder { color: #555e68; }
+  [data-theme="dark"] .badge,[data-theme="dark"] .badge-done { background: #1a3d2e; color: #3dba8a; }
+  [data-theme="dark"] .avatar { background: #1a3d2e; color: #3dba8a; }
+  [data-theme="dark"] .divider { background: #2a2d35; }
+  [data-theme="dark"] .big-icon { background: #1a3d2e; }
+  [data-theme="dark"] .big-icon svg { stroke: #3dba8a; }
+  [data-theme="dark"] #dark-toggle { background: #1a1d24; border-color: #2a2d35; }
+  [data-theme="dark"] .onb-logo { background: #1a3d2e; }
+  [data-theme="dark"] .onb-feat { background: #1a1d24; }
+  [data-theme="dark"] .onb-feat svg { stroke: #3dba8a; }
+  [data-theme="dark"] .onb-btn { background: #3dba8a; color: #0f1117; }
+  [data-theme="dark"] .onb-btn-ghost { background: transparent; color: #8b9299; border-color: #2a2d35; }
+  [data-theme="dark"] .onb-input { background: #1a1d24; border-color: #2a2d35; color: #f0f2f5; }
+  [data-theme="dark"] .onb-dot { background: #2a2d35; }
+  [data-theme="dark"] .onb-dot.active { background: #3dba8a; }
+  [data-theme="dark"] [style*="background:white"],[data-theme="dark"] [style*="background: white"] { background: #1a1d24 !important; color: #f0f2f5 !important; }
+  [data-theme="dark"] [style*="color:#374151"],[data-theme="dark"] [style*="color: #374151"] { color: #f0f2f5 !important; }
+  [data-theme="dark"] [style*="color:#6b7280"],[data-theme="dark"] [style*="color: #6b7280"] { color: #8b9299 !important; }
+  [data-theme="dark"] [style*="background:var(--bg)"] { background: #1a1d24 !important; }
+  [data-theme="dark"] textarea[readonly] { background: #0f1117 !important; color: #f0f2f5 !important; border-color: #2a2d35 !important; }
+
+  /* ASRS Screening */
+  .asrs-q { margin-bottom: 16px; }
+  .asrs-q-text { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 10px; line-height: 1.5; display: flex; align-items: flex-start; gap: 6px; }
+  .asrs-q-num { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; background: var(--green); color: #fff; border-radius: 50%; font-size: 11px; font-weight: 700; flex-shrink: 0; margin-top: 1px; }
+  .asrs-options { display: flex; gap: 5px; }
+  .asrs-opt { flex: 1; text-align: center; padding: 9px 3px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 10px; font-weight: 600; color: var(--text); background: var(--card); cursor: pointer; transition: all 0.15s; line-height: 1.3; }
+  .asrs-opt:hover { border-color: var(--green); background: var(--green-light); }
+  .asrs-opt.selected { border-color: var(--green); background: var(--green); color: #fff; font-weight: 700; }
+  .asrs-result-icon { font-size: 44px; text-align: center; margin-bottom: 14px; }
+  .asrs-result-title { font-size: 18px; font-weight: 800; color: var(--text); margin-bottom: 8px; }
+  .asrs-result-body { font-size: 13px; color: var(--text); line-height: 1.6; margin-bottom: 14px; }
+  .asrs-result-badge { display: inline-block; background: var(--green-light); color: var(--green); border-radius: 20px; padding: 6px 16px; font-size: 13px; font-weight: 700; margin-bottom: 14px; border: 1px solid var(--green-mid); }
+  .asrs-disclaimer { font-size: 11px; color: var(--text-muted); background: var(--card); border-radius: 10px; padding: 10px 12px; border: 1px solid var(--border); line-height: 1.5; }
+  #asrs-questions { background: var(--card); border-radius: 14px; padding: 14px; border: 1px solid var(--border); margin-bottom: 4px; }
+
+
+  /* Verlauf Chart */
+  .chart-wrap { background: var(--card); border-radius: 14px; border: 1px solid var(--border); padding: 14px; margin-bottom: 12px; }
+  .chart-title { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+  .chart-sub { font-size: 11px; color: var(--text-muted); margin-bottom: 12px; }
+  .chart-legend { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .chart-legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text-muted); }
+  .chart-legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .chart-svg { width: 100%; overflow: visible; }
+  .chart-empty { text-align: center; padding: 32px 0; color: var(--text-muted); font-size: 13px; }
+  .chart-no-data { font-size: 12px; color: var(--text-muted); text-align: center; padding: 20px; }
+  .checkin-history-item { background: var(--card); border-radius: 10px; border: 1px solid var(--border); padding: 10px 12px; margin-bottom: 8px; }
+  .checkin-history-date { font-size: 12px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+  .checkin-history-bars { display: flex; flex-direction: column; gap: 4px; }
+  .chb-row { display: flex; align-items: center; gap: 8px; }
+  .chb-label { font-size: 11px; color: var(--text-muted); width: 80px; flex-shrink: 0; }
+  .chb-bar-wrap { flex: 1; background: var(--border); border-radius: 4px; height: 6px; }
+  .chb-bar { height: 6px; border-radius: 4px; transition: width 0.3s; }
+  .chb-val { font-size: 11px; color: var(--text-muted); width: 20px; text-align: right; }
+
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ONBOARDING -->
+  <div class="screen" id="screen-onboarding" style="padding-bottom:0">
+    <div class="onb-logo"><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></div>
+    <div class="onb-title">FocusFlow</div>
+    <div class="onb-sub">CBT-Begleiter bei ADHS</div>
+    <div class="onb-step active" id="onb-1">
+      <div class="onb-dots"><div class="onb-dot active"></div><div class="onb-dot"></div><div class="onb-dot"></div><div class="onb-dot"></div><div class="onb-dot"></div></div>
+      <div class="onb-step-title">Willkommen</div>
+      <div class="onb-step-body">FocusFlow begleitet dich mit Modulen aus der kognitiven Verhaltenstherapie &ndash; entwickelt fuer Erwachsene mit ADHS.</div>
+      <div class="onb-features">
+        <div class="onb-feat"><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg><div><div class="onb-feat-title">6 CBT-Module</div><div class="onb-feat-sub">Organisation, Fokus, Zeit, Emotionen, Soziales, Selbstwert</div></div></div>
+        <div class="onb-feat"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg><div><div class="onb-feat-title">Tagesplanung &amp; Timer</div><div class="onb-feat-sub">Struktur fuer jeden Tag</div></div></div>
+        <div class="onb-feat"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.6l-1-1a5.5 5.5 0 00-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 000-7.8z"/></svg><div><div class="onb-feat-title">Taeglicher Check-in</div><div class="onb-feat-sub">Fokus, Energie und Stimmung beobachten</div></div></div>
+      </div>
+      <button class="onb-btn" onclick="onbNext(2)">Los geht's</button>
+    </div>
+    <div class="onb-step" id="onb-2">
+      <div class="onb-dots"><div class="onb-dot"></div><div class="onb-dot active"></div><div class="onb-dot"></div><div class="onb-dot"></div><div class="onb-dot"></div></div>
+      <div class="onb-step-title">Wie heißt du?</div>
+      <div class="onb-step-body">Optional &ndash; damit FocusFlow dich persönlich begrüßt.</div>
+      <input class="onb-input" type="text" id="onb-name" placeholder="Dein Vorname" maxlength="30">
+      <button class="onb-btn" onclick="onbSaveName()">Weiter</button>
+      <button class="onb-btn onb-btn-ghost" onclick="onbNext(3)">Überspringen</button>
+    </div>
+    <div class="onb-step" id="onb-3">
+      <div class="onb-dots"><div class="onb-dot"></div><div class="onb-dot"></div><div class="onb-dot active"></div><div class="onb-dot"></div><div class="onb-dot"></div></div>
+      <div class="onb-step-title">Wöchentliche Module</div>
+      <div class="onb-step-body">Jede Woche schaltet sich ein neues Modul frei &ndash; damit du Zeit hast, die Skills wirklich zu üben.<br><br>Du startest heute mit <b>Modul 1: Organisation &amp; Aufschieben</b>.</div>
+      <button class="onb-btn" onclick="onbNext(4)">Weiter</button>
+    </div>
+
+    <!-- ASRS-6 Screening -->
+    <div class="onb-step" id="onb-4">
+      <div class="onb-dots"><div class="onb-dot"></div><div class="onb-dot"></div><div class="onb-dot"></div><div class="onb-dot active"></div><div class="onb-dot"></div></div>
+      <div class="onb-step-title">Kurzes Screening</div>
+      <div class="onb-step-body">6 Fragen &ndash; kein Diagnose-Tool, aber hilfreich um FocusFlow fuer dich anzupassen.<br><small style="color:var(--text-muted);font-size:11px">ASRS-v1.1 (WHO, Kessler et al.) &bull; Daten bleiben lokal auf deinem Gerät</small></div>
+      <div id="asrs-questions"></div>
+      <button class="onb-btn" id="asrs-submit-btn" onclick="submitASRS()" style="margin-top:8px;opacity:0.4;pointer-events:none">Ergebnis anzeigen</button>
+      <button class="onb-btn onb-btn-ghost" onclick="skipASRS()">Überspringen</button>
+    </div>
+
+    <!-- ASRS Result -->
+    <div class="onb-step" id="onb-5">
+      <div class="onb-dots"><div class="onb-dot"></div><div class="onb-dot"></div><div class="onb-dot"></div><div class="onb-dot"></div><div class="onb-dot active"></div></div>
+      <div id="asrs-result-content"></div>
+      <button class="onb-btn" onclick="finishOnboarding()">App starten</button>
+    </div>
+  </div>
+
+  <!-- STEP VIEW (OVERLAY) -->
+  <div id="step-view">
+    <div class="step-header">
+      <button class="btn-back" onclick="closeStep()">← Zurück</button>
+      <div class="step-header-info">
+        <div class="step-header-title" id="step-module-title">Organisation & Aufschieben</div>
+        <div class="step-progress-text" id="step-prog-text">Schritt 1 von 6</div>
+        <div class="step-progress-text" id="step-debug" style="font-size:11px;opacity:0.6"></div>
+        <div class="step-prog-bar-wrap"><div class="step-prog-bar" id="step-prog-bar" style="width:16%"></div></div>
+      </div>
+    </div>
+    <div class="step-content" id="step-content"></div>
+    <div class="step-nav">
+      <button class="btn-prev" id="step-prev-btn" onclick="prevStep()">←</button>
+      <button class="btn-next" id="step-next-btn" onclick="nextStep()">Weiter →</button>
+    </div>
+  </div>
+
+  <!-- NOTIZEN -->
+  <div class="screen" id="screen-notizen">
+    <div class="header">
+      <div class="header-top"><div><h1>Meine Notizen</h1><div class="header-sub">Alle Übungsantworten im Überblick</div></div><div class="avatar">FF</div></div>
+    </div>
+    <div class="content">
+      <div id="notes-container"></div>
+    </div>
+  </div>
+
+  <!-- HOME -->
+  <div class="screen active" id="screen-home">
+    <div class="header">
+      <div class="header-top">
+        <div>
+          <h1>FocusFlow</h1>
+          <div class="header-sub" id="home-greeting">Guten Morgen</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <button onclick="toggleDark()" id="dark-toggle" style="width:34px;height:34px;border-radius:50%;border:1px solid var(--border);background:var(--bg);cursor:pointer;display:flex;align-items:center;justify-content:center;" title="Dark Mode">
+            <svg id="dark-icon" viewBox="0 0 24 24" style="width:16px;height:16px;stroke:var(--text-muted);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+          </button>
+          <div class="avatar">FF</div>
+        </div>
+      </div>
+    </div>
+    <div class="content">
+      <div id="inapp-reminder-banner" class="inapp-banner" style="display:none"></div>
+      <div class="card focus-card">
+        <div class="card-label">Wichtigste Aufgabe heute</div>
+        <input class="focus-input" type="text" id="focus-input" placeholder="Was ist dein wichtigstes Ziel heute?" oninput="saveFocus()">
+      </div>
+      <div class="section-title">Dein Bereich</div>
+      <div class="nav-cards">
+        <div class="nav-card" onclick="showTab('heute')">
+          <div class="nav-card-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
+          <div class="nc-title">Heute planen</div>
+          <div class="nc-sub">Tagesstruktur & Timer</div>
+        </div>
+        <div class="nav-card" onclick="showTab('programm')">
+          <div class="nav-card-icon"><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></div>
+          <div class="nc-title">Skills & Programm</div>
+          <div class="nc-sub">CBT-Module & Übungen</div>
+        </div>
+        <div class="nav-card" onclick="showTab('ich')">
+          <div class="nav-card-icon"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.6l-1-1a5.5 5.5 0 00-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 000-7.8z"/></svg></div>
+          <div class="nc-title">Wie geht es dir?</div>
+          <div class="nc-sub">Täglicher Check-in</div>
+        </div>
+        <div class="nav-card" onclick="showExport()">
+          <div class="nav-card-icon"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg></div>
+          <div class="nc-title">Bericht</div>
+          <div class="nc-sub">Export für Therapie</div>
+        </div>
+      </div>
+      <!-- ATEM WIDGET -->
+      <div class="section-title">Kurze Pause</div>
+      <div class="card atem-widget" id="atem-widget">
+        <div class="atem-top">
+          <div>
+            <div class="card-label">Atemübung</div>
+            <div class="atem-title" id="atem-label">Box Breathing</div>
+          </div>
+          <div class="atem-mode-btns">
+            <button class="atem-mode-btn active" onclick="setAtemMode('box')" id="atem-btn-box">4-4-4-4</button>
+            <button class="atem-mode-btn" onclick="setAtemMode('478')" id="atem-btn-478">4-7-8</button>
+          </div>
+        </div>
+        <div class="atem-circle-wrap">
+          <svg class="atem-ring" viewBox="0 0 120 120">
+            <circle cx="60" cy="60" r="52" class="atem-ring-bg"/>
+            <circle cx="60" cy="60" r="52" class="atem-ring-progress" id="atem-ring-progress"/>
+          </svg>
+          <div class="atem-inner">
+            <div class="atem-phase" id="atem-phase">Bereit</div>
+            <div class="atem-count" id="atem-count">–</div>
+          </div>
+        </div>
+        <div class="atem-footer">
+          <span class="atem-cycles" id="atem-cycles">0 Runden</span>
+          <button class="atem-start-btn" id="atem-start-btn" onclick="toggleAtem()">▶ Start</button>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+      <div class="section-title">Dein Fortschritt</div>
+      <div id="home-progress-area"></div>
+    </div>
+  </div>
+
+  <!-- HEUTE -->
+  <div class="screen" id="screen-heute">
+    <div class="header">
+      <div class="header-top"><div><h1>Heute</h1><div class="header-sub" id="heute-date"></div></div><div class="avatar">FF</div></div>
+    </div>
+    <div class="content">
+      <div class="card focus-card">
+        <div class="card-label">Heute wichtig</div>
+        <input class="focus-input" type="text" id="focus-input-heute" placeholder="Mein wichtigstes Ziel heute …" oninput="syncFocus('heute')">
+      </div>
+      <div class="section-title">Brain Dump</div>
+      <div class="card braindump-card" id="braindump-card">
+        <div class="card-label">Alles raus – ungefiltert</div>
+        <textarea class="braindump-textarea" id="braindump-input" placeholder="Schreib alles, was dir gerade durch den Kopf geht. Aufgaben, Sorgen, Ideen, Chaos – einfach raus damit. Keine Struktur nötig." rows="5" oninput="braindumpAutosize(this)"></textarea>
+        <div class="braindump-actions">
+          <button class="braindump-btn-sort" onclick="braindumpSort()" id="braindump-sort-btn">🗂 Sortieren</button>
+          <button class="braindump-btn-save" onclick="braindumpSave()">💾 Speichern</button>
+        </div>
+        <div class="braindump-sorted" id="braindump-sorted" style="display:none">
+          <div class="braindump-sort-title">Was davon ist heute wichtig?</div>
+          <div id="braindump-items-list"></div>
+          <button class="braindump-btn-focus" id="braindump-focus-btn" style="display:none" onclick="braindumpToFocus()">🎯 Als Fokus-Aufgabe übernehmen</button>
+        </div>
+        <div class="braindump-history" id="braindump-history"></div>
+      </div>
+
+      <div class="section-title">Tagesplan</div>
+      <div class="slot-card">
+        <div class="slot-header"><span class="slot-dot"></span><span class="slot-title">Morgen</span></div>
+        <div class="slot-items" id="slot-morgen"></div>
+      </div>
+      <div class="slot-card">
+        <div class="slot-header"><span class="slot-emoji">️</span><span class="slot-title">Mittag</span></div>
+        <div class="slot-items" id="slot-mittag"></div>
+      </div>
+      <div class="slot-card">
+        <div class="slot-header"><span class="slot-dot eve"></span><span class="slot-title">Abend</span></div>
+        <div class="slot-items" id="slot-abend"></div>
+      </div>
+      <div class="section-title">Fokus-Timer</div>
+      <div class="timer-card">
+        <div class="timer-label">Fokus-Timer</div>
+        <div class="timer-display" id="timer-display">25:00</div>
+        <div class="timer-btns">
+          <button class="timer-preset" onclick="setTimer(5)">5 Min</button>
+          <button class="timer-preset" onclick="setTimer(25)">25 Min</button>
+          <button class="timer-preset" onclick="setTimer(45)">45 Min</button>
+          <button class="timer-preset" onclick="setTimer(90)">90 Min</button>
+        </div>
+        <div class="timer-ctrl">
+          <button class="btn-round btn-stop" onclick="pauseTimer()" title="Pause">⏸</button>
+          <button class="btn-round btn-start" onclick="startTimer()" title="Start">▶</button>
+          <button class="btn-round btn-reset" onclick="resetTimer()" title="Reset">↺</button>
+        </div>
+      </div>
+      <div class="section-title">Entspannung</div>
+      <div class="card pmr-card" id="pmr-card">
+        <div class="pmr-top">
+          <div>
+            <div class="card-label">Progressive Muskelrelaxation</div>
+            <div class="pmr-title">PMR nach Jacobson</div>
+          </div>
+          <button class="pmr-toggle-btn" id="pmr-toggle-btn" onclick="togglePMR()">▶ Starten</button>
+        </div>
+        <div class="pmr-body" id="pmr-body" style="display:none">
+          <div class="pmr-intro">Spanne jede Muskelgruppe <b>7 Sekunden</b> an – dann <b>30 Sekunden</b> loslassen und den Unterschied spüren.</div>
+          <div class="pmr-progress-wrap">
+            <div class="pmr-progress-bar"><div id="pmr-progress-fill" style="width:0%"></div></div>
+            <span id="pmr-step-count" class="pmr-step-count">0 / 8</span>
+          </div>
+          <div class="pmr-phase-card" id="pmr-phase-card">
+            <div class="pmr-phase-icon" id="pmr-phase-icon">🤲</div>
+            <div class="pmr-phase-name" id="pmr-phase-name">Bereit</div>
+            <div class="pmr-phase-instr" id="pmr-phase-instr">Setz dich bequem hin, schließe die Augen und atme dreimal tief durch.</div>
+            <div class="pmr-timer-wrap">
+              <svg class="pmr-ring" viewBox="0 0 80 80">
+                <circle cx="40" cy="40" r="34" class="pmr-ring-bg"/>
+                <circle cx="40" cy="40" r="34" class="pmr-ring-fg" id="pmr-ring-fg"/>
+              </svg>
+              <div class="pmr-timer-inner">
+                <div id="pmr-timer-label" class="pmr-timer-label">–</div>
+                <div id="pmr-timer-sec" class="pmr-timer-sec">–</div>
+              </div>
+            </div>
+          </div>
+          <div class="pmr-footer">
+            <button class="pmr-skip-btn" onclick="pmrSkip()">⏭ Überspringen</button>
+            <button class="pmr-stop-btn" onclick="pmrStop()">⏹ Beenden</button>
+          </div>
+        </div>
+        <div class="pmr-done" id="pmr-done" style="display:none">
+          <div class="pmr-done-icon">🌿</div>
+          <div class="pmr-done-title">Gut gemacht!</div>
+          <div class="pmr-done-sub">PMR abgeschlossen. Genieße die Ruhe noch einen Moment.</div>
+          <button class="pmr-restart-btn" onclick="pmrRestart()">↺ Nochmal</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- PROGRAMM -->
+  <div class="screen" id="screen-programm">
+    <div class="header">
+      <div class="header-top"><div><h1>Programm</h1><div class="header-sub">CBT-Skillmodule</div></div><div class="avatar">FF</div></div>
+    </div>
+    <div class="content">
+      <div class="card" class="source-card">
+        <div class="card-label">Basis dieser Module</div>
+        <div class="card-sub" style="color:var(--text)">Inhalte basieren auf der <b>S3-Leitlinie ADHS</b>, den Manualen von <b>Safren et al.</b> (Mastering Your Adult ADHD) und <b>Solanto/MCT</b>-Ansätzen sowie NICE-Empfehlungen zur CBT bei erwachsenen ADHS-Betroffenen.</div>
+      </div>
+      <div class="section-title">Verfügbare Module</div>
+      <div class="module-list" id="module-list"></div>
+    </div>
+  </div>
+
+  <!-- ICH -->
+  <div class="screen" id="screen-ich">
+    <div class="header">
+      <div class="header-top"><div><h1>Ich</h1><div class="header-sub">Täglicher Check-in</div></div><div class="avatar">FF</div></div>
+    </div>
+    <div class="content">
+      <div class="card">
+        <div class="card-label">Wie geht es dir heute?</div>
+        <div class="checkin-day" id="checkin-day"></div>
+        <div id="checkin-sliders"></div>
+        <div style="margin-top:8px">
+          <div class="checkin-label">Kurzer Gedanke</div>
+          <textarea class="exercise-textarea" id="checkin-note" placeholder="Was beschäftigt dich heute? (Optional)" rows="3" oninput="saveCheckinNote()"></textarea>
+        </div>
+        <button class="btn-primary" style="margin-top:14px" onclick="saveCheckin()">Check-in speichern ✓</button>
+      </div>
+      <div class="section-title">Verlauf</div>
+      <div id="checkin-chart"></div>
+      <div id="checkin-history"></div>
+      <div class="section-title">Coach-Dialog</div>
+      <div class="card dialog-card" id="dialog-card">
+        <div class="card-label">Wöchentliche Reflexion</div>
+        <div class="dialog-chat" id="dialog-chat"></div>
+        <div class="dialog-options" id="dialog-options"></div>
+        <div class="dialog-restart-wrap" id="dialog-restart-wrap" style="display:none">
+          <button class="dialog-restart-btn" onclick="dialogRestart()">↺ Neuen Dialog starten</button>
+        </div>
+      </div>
+
+      <div class="section-title">Erinnerungen</div>
+      <div class="card reminder-card" id="reminder-settings">
+        <div class="card-label">Browser-Benachrichtigungen</div>
+        <div class="reminder-permission-row" id="reminder-permission-row">
+          <span class="reminder-perm-text" id="reminder-perm-text">Benachrichtigungen sind noch nicht aktiviert.</span>
+          <button class="reminder-perm-btn" id="reminder-perm-btn" onclick="requestNotifPermission()">Aktivieren</button>
+        </div>
+        <div class="reminder-list" id="reminder-list">
+          <div class="reminder-row">
+            <div class="reminder-info"><div class="reminder-name">🌅 Morgen-Check-in</div><div class="reminder-sub">Tagesstart &amp; Fokus setzen</div></div>
+            <div class="reminder-controls">
+              <input type="time" class="reminder-time-input" id="rt-morning" value="08:00" onchange="saveReminder('morning')">
+              <label class="reminder-toggle"><input type="checkbox" id="rc-morning" onchange="saveReminder('morning')"><span class="rtoggle-slider"></span></label>
+            </div>
+          </div>
+          <div class="reminder-row">
+            <div class="reminder-info"><div class="reminder-name">🌙 Abend-Reflexion</div><div class="reminder-sub">Tagesrückblick &amp; Check-in</div></div>
+            <div class="reminder-controls">
+              <input type="time" class="reminder-time-input" id="rt-evening" value="20:00" onchange="saveReminder('evening')">
+              <label class="reminder-toggle"><input type="checkbox" id="rc-evening" onchange="saveReminder('evening')"><span class="rtoggle-slider"></span></label>
+            </div>
+          </div>
+          <div class="reminder-row">
+            <div class="reminder-info"><div class="reminder-name">🧘 PMR-Entspannung</div><div class="reminder-sub">Progressive Muskelrelaxation</div></div>
+            <div class="reminder-controls">
+              <input type="time" class="reminder-time-input" id="rt-pmr" value="21:00" onchange="saveReminder('pmr')">
+              <label class="reminder-toggle"><input type="checkbox" id="rc-pmr" onchange="saveReminder('pmr')"><span class="rtoggle-slider"></span></label>
+            </div>
+          </div>
+          <div class="reminder-row">
+            <div class="reminder-info"><div class="reminder-name">🌬️ Atemübung</div><div class="reminder-sub">Box Breathing oder 4-7-8</div></div>
+            <div class="reminder-controls">
+              <input type="time" class="reminder-time-input" id="rt-atem" value="12:00" onchange="saveReminder('atem')">
+              <label class="reminder-toggle"><input type="checkbox" id="rc-atem" onchange="saveReminder('atem')"><span class="rtoggle-slider"></span></label>
+            </div>
+          </div>
+          <div class="reminder-row">
+            <div class="reminder-info"><div class="reminder-name">📚 Modul-Erinnerung</div><div class="reminder-sub">Wenn 2+ Tage kein Modul geöffnet</div></div>
+            <div class="reminder-controls">
+              <input type="time" class="reminder-time-input" id="rt-modul" value="18:00" onchange="saveReminder('modul')">
+              <label class="reminder-toggle"><input type="checkbox" id="rc-modul" onchange="saveReminder('modul')"><span class="rtoggle-slider"></span></label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+    <!-- WISSEN -->
+  <div class="screen" id="screen-wissen">
+    <div class="header">
+      <div class="header-top"><div><h1>Wissen</h1><div class="header-sub">ADHS verstehen</div></div><div class="avatar">FF</div></div>
+    </div>
+    <div class="content">
+      <div class="section-title">Themen</div>
+      <div id="wissen-list"></div>
+      <div id="wissen-detail" style="margin-top:12px"></div>
+    </div>
+  </div>
+
+<!-- BOTTOM NAV -->
+    <nav class="bottom-nav">
+    <button class="nav-btn active" id="nav-home" onclick="showTab('home')"><svg viewBox="0 0 24 24"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 01-1 1H5a1 1 0 01-1-1V9.5z"/><path d="M9 21V12h6v9"/></svg>Home</button>
+    <button class="nav-btn" id="nav-heute" onclick="showTab('heute')"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>Heute</button>
+    <button class="nav-btn" id="nav-programm" onclick="showTab('programm')"><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>Programm</button>
+    <button class="nav-btn" id="nav-wissen" onclick="showTab('wissen')"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M4 4.5A2.5 2.5 0 016.5 7H20"/><path d="M6.5 7A2.5 2.5 0 004 9.5v10"/><path d="M6.5 17A2.5 2.5 0 004 14.5"/><path d="M20 4v16"/></svg>Wissen</button>
+    <button class="nav-btn" id="nav-ich" onclick="showTab('ich')"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>Ich</button>
+    <button class="nav-btn" id="nav-notizen" onclick="showTab('notizen')"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>Notizen</button>
+  </nav>
+</div>
+
+<script>
+// ===================== DATA =====================
+const MODULES = [
+  {
+    id: 'org',
+    icon: '',
+    title: 'Organisation & Aufschieben',
+    steps: [
+      {
+        type: 'psycho',
+        title: 'Warum ADHS-Prokrastination keine Faulheit ist',
+        body: `Bei ADHS ist Aufschieben fast immer ein Problem der <b>Anlaufsteuerung</b> – nicht von mangelndem Willen oder Faulheit. Das Gehirn hat strukturell Schwierigkeiten, den „Start" einer Aufgabe klar zu markieren, Zeit realistisch einzuschätzen und die erste Hürde zu überwinden.<br><br>Klinische Modelle (Barkley, Safren) beschreiben dieses Phänomen als Beeinträchtigung <b>exekutiver Funktionen</b>: Initiierung, Planung, Zeitwahrnehmung und Selbstregulation sind bei ADHS neurobiologisch verändert – unabhängig von Motivation oder Disziplin.<br><br>Die folgenden Schritte helfen dir, genau diese Anlaufschwelle zu senken – für Arbeit, Studium und Alltag.`,
+        exercise: {
+          type: 'text',
+          prompt: 'Wo merkst du diese Art von Anlaufschwierigkeiten am stärksten?',
+          placeholder: 'z. B. Beim Anfangen von Berichten, Aufräumen, Emails …',
+          key: 'org_s0_where'
+        }
+      },
+      {
+        type: 'skill',
+        title: 'Heute nur eine Sache',
+        body: `Multitasking und lange To-Do-Listen erhöhen bei ADHS die kognitive Überlastung und verstärken die Blockade. Die S3-Leitlinie und CBT-Programme (Safren) empfehlen das Aufbrechen in <b>einzelne, konkrete Handlungsschritte</b>.<br><br>Wähle heute <b>eine einzige</b> Aufgabe – die, deren Nicht-Erledigung den größten Druck macht. Nur diese zählt heute.`,
+        exercise: {
+          type: 'text+check',
+          prompt: 'Welche EINE Aufgabe ist heute wirklich wichtig?',
+          placeholder: 'Meine eine Aufgabe heute ist …',
+          key: 'org_s1_onetask',
+          checkLabel: 'Diese Aufgabe habe ich heute angepackt ✓'
+        }
+      },
+      {
+        type: 'skill',
+        title: '5-Minuten-Start',
+        body: `Aufschieben entsteht oft nicht aus Unwilligkeit, sondern weil das Gehirn die Gesamtaufgabe als <b>zu groß und zu aversiv</b> bewertet. Der Start-Reiz fehlt.<br><br>Die Technik des <b>5-Minuten-Starts</b> (aus der behavioralen Aktivierungsforschung und CBT-Manualen) nutzt das Prinzip: Nicht die ganze Aufgabe – nur die allerersten 5 Minuten einleiten. Oft reicht das, um den Einstieg zu schaffen.`,
+        exercise: {
+          type: 'context+check',
+          prompt: 'Wähle eine Aufgabe und starte nur 5 Minuten:',
+          contextKey: 'org_s2_ctx',
+          examples: {
+            work: 'z. B. „Nur das Dokument öffnen und eine Überschrift schreiben."',
+            home: 'z. B. „Nur 5 Minuten lang Geschirr einräumen – dann Pause erlaubt."'
+          },
+          key: 'org_s2_task',
+          placeholder: 'Was starte ich 5 Minuten lang?',
+          checkLabel: 'Ich habe 5 Minuten gestartet ✓'
+        }
+      },
+      {
+        type: 'skill',
+        title: 'Heute-Liste vs. Nicht-Heute-Liste',
+        body: `Lange, gemischte To-Do-Listen überfordern das ADHS-Gehirn, weil es Prioritäten nicht automatisch filtert. CBT-basierte Programme (Safren, Solanto) empfehlen ein <b>2-Listen-System</b>: klare Trennung zwischen dem, was heute relevant ist, und allem anderen.<br><br>Diese Reduktion schützt vor der typischen ADHS-Falle, bei unwichtigen Dingen anzufangen, weil sie kurzfristig stimulierender wirken.`,
+        exercise: {
+          type: 'twolists',
+          key: 'org_s3_lists'
+        }
+      },
+      {
+        type: 'skill',
+        title: 'Wenn-Dann-Plan',
+        body: `„Wenn-Dann-Pläne" (Implementierungsintentionen, Gollwitzer) sind eine der <b>am besten untersuchten Techniken</b> zur Verhaltensaktivierung. Sie verknüpfen eine konkrete Situation mit einer vorher festgelegten Handlung – und reduzieren so den kognitiven Aufwand beim Entscheiden im Moment.<br><br>Für ADHS besonders wirksam: Sie ersetzen willentliche Entscheidungen durch <b>automatisierte Auslöser</b>.`,
+        exercise: {
+          type: 'ifthen',
+          contextKey: 'org_s4_ctx',
+          examples: {
+            work: 'z. B. „Wenn ich den PC starte, dann öffne ich als erstes mein Dokument – noch vor dem Browser."',
+            home: 'z. B. „Wenn ich ins Badezimmer gehe, dann räume ich 2 Minuten lang etwas weg."'
+          },
+          key: 'org_s4_ifthen'
+        }
+      },
+      {
+        type: 'skill',
+        title: 'Mini-Belohnung (Verstärkung)',
+        body: `Das ADHS-Gehirn ist besonders sensitiv für <b>unmittelbare Belohnungen</b> und reagiert schwächer auf verzögerte Konsequenzen (Barkley). Das bedeutet: Externe, sofortige Verstärkung ist kein Zugeständnis, sondern eine neurobiologisch sinnvolle Strategie.<br><br>CBT-Programme für ADHS (Safren, S3-Leitlinie) integrieren explizit Selbstverstärkung als Bestandteil der Verhaltensaktivierung.`,
+        exercise: {
+          type: 'text+check',
+          prompt: 'Was ist eine kleine, realistische Belohnung nach deiner Aufgabe?',
+          placeholder: 'z. B. 5 Minuten Musik, Lieblingsgetränk, kurzer Spaziergang …',
+          key: 'org_s5_reward',
+          checkLabel: 'Ich habe mir eine Belohnung gegönnt ✓'
+        }
+      }
+    ]
+  },
+  {
+    id: 'focus',
+    icon: '',
+    title: 'Aufmerksamkeit & Fokus',
+    steps: [
+      {
+        type: 'psycho',
+        title: 'Wie ADHS die Aufmerksamkeit beeinflusst',
+        body: `Bei ADHS ist vor allem die Steuerung der Aufmerksamkeit verändert: Es fällt schwer, Wichtiges von Unwichtigem zu trennen, bei langweiligen Aufgaben dran zu bleiben und Reize auszublenden. Modelle zu exekutiven Funktionen beschreiben unter anderem eine beeinträchtigte Fähigkeit zur Stabilisierung von Fokus und zur Hemmung von Ablenkungen.<br><br>Gleichzeitig ist es typisch, bei interessanten Themen sehr intensiv einzutauchen (oft als "Hyperfokus" beschrieben). Ziel ist daher nicht "immer konzentriert sein", sondern bewusste <b>Fokusfenster</b> zu schaffen und Ablenkungen gezielt zu managen.`,
+        exercise: {
+          type: 'text',
+          prompt: 'In welchen Situationen merkst du am stärksten, dass deine Aufmerksamkeit wegdriftet?',
+          placeholder: 'z. B. bei Bildschirmarbeit, längeren Texten, Haushaltsaufgaben …',
+          key: 'focus_s0_situations'
+        }
+      },
+      {
+        type: 'skill',
+        title: 'Ein klarer Fokusblock',
+        body: `Statt den ganzen Tag "irgendwie" konzentriert sein zu wollen, ist es bei ADHS oft wirksamer, <b>konkrete Fokusblöcke</b> zu planen. CBT-Programme empfehlen, Dauer und Rahmen vorher festzulegen: Wie lange, womit, wo.<br><br>Starte mit einem einzigen Block: lieber kürzer und machbar (z. B. 20–30 Minuten) als unrealistisch lang.`,
+        exercise: {
+          type: 'text',
+          prompt: 'Beschreibe einen konkreten Fokusblock (Thema, Dauer, Ort).',
+          placeholder: 'z. B. 25 Minuten E-Mails, am Schreibtisch, mit Timer …',
+          key: 'focus_s1_block'
+        }
+      },
+      {
+        type: 'skill',
+        title: 'Ablenkungs-Parkplatz',
+        body: `Während eines Fokusblocks tauchen oft Gedanken auf wie "Ich muss noch …" oder der Impuls, schnell etwas nachzusehen. Statt dem Impuls zu folgen, hilft ein <b>Ablenkungs-Parkplatz</b>: Alles, was nicht in den aktuellen Block gehört, wird notiert – und später entschieden.<br><br>Damit reduzierst du Kontextwechsel und schützt deine Aufmerksamkeit, ohne wichtige Ideen zu verlieren.`,
+        exercise: {
+          type: 'text',
+          prompt: 'Lege einen Textbereich als deinen Ablenkungs-Parkplatz an und notiere spontan auftauchende Dinge.',
+          placeholder: 'Spontane Ideen, To-dos, Dinge zum Nachschauen …',
+          key: 'focus_s2_parking'
+        }
+      },
+      {
+        type: 'skill',
+        title: 'Umgebung vorbereiten',
+        body: `Die Qualität eines Fokusblocks hängt bei ADHS stark von der Umgebung ab. Leitlinien und CBT-Manuale empfehlen, <b>Reizquellen vorab zu reduzieren</b> und unterstützende Hilfsmittel bereitzulegen, statt im Block selbst noch umzubauen.<br><br>Es geht nicht um perfekte Ordnung, sondern um 2–3 gezielte Anpassungen, die dir das Dranbleiben erleichtern.`,
+        exercise: {
+          type: 'text',
+          prompt: 'Notiere 2–3 konkrete Schritte, mit denen du deine Umgebung vor einem Fokusblock vorbereitest.',
+          placeholder: 'z. B. Handy außer Reichweite, nur ein Dokument offen, Wasser bereitstellen …',
+          key: 'focus_s3_env'
+        }
+      }
+    ]
+  },
+  {
+    id: 'time',
+    icon: '',
+    title: 'Zeit & Routinen',
+    steps: [
+      {
+        type: 'psycho',
+        title: 'Zeitgefühl und Routinen bei ADHS',
+        body: `Viele Erwachsene mit ADHS erleben ihr Zeitgefühl als unzuverl\u00e4ssig: Aufgaben dauern l\u00e4nger als gedacht, Tage \u201everschwinden\u201c und es f\u00e4llt schwer, rechtzeitig anzufangen oder aufzuh\u00f6ren.<br><br>Modelle zu exekutiven Funktionen beschreiben dabei Schwierigkeiten in der Zeitplanung, im Einsch\u00e4tzen von Dauer und in der Vorbereitung auf zuk\u00fcnftige Anforderungen. Starre, minutengenaue Pl\u00e4ne \u00fcberfordern das System oft zus\u00e4tzlich.<br><br>Hilfreicher sind wenige klare Anker im Tag und einfache Routinen, die dir Entscheidungen abnehmen, statt sie zu vermehren.`,
+        exercise: {
+          type: 'text',
+          prompt: 'In welchen Situationen erlebst du dein Zeitgef\u00fchl als besonders schwierig?',
+          placeholder: 'z. B. Morgenchaos, zu sp\u00e4t losgehen, kein Ende finden abends \u2026',
+          key: 'time_s0_where'
+        }
+      },
+      {
+        type: 'skill',
+        title: 'Dein Tag in drei Bl\u00f6cken',
+        body: `CBT-Ans\u00e4tze empfehlen, den Tag nicht im engen Raster zu takten, sondern in wenige, \u00fcberschaubare Bl\u00f6cke zu ordnen. Drei grobe Abschnitte \u2013 Vormittag, Nachmittag, Abend \u2013 helfen, den \u00dcberblick zu behalten und trotzdem flexibel zu bleiben.<br><br>Jeder Block bekommt genau <b>einen Kernfokus</b>. Alles Weitere ist optional, aber kein Muss.`,
+        exercise: {
+          type: 'text',
+          prompt: 'Was ist je EIN Kernfokus f\u00fcr Vormittag, Nachmittag und Abend?',
+          placeholder: 'Vormittag: \u2026 / Nachmittag: \u2026 / Abend: \u2026',
+          key: 'time_s1_blocks'
+        }
+      },
+      {
+        type: 'skill',
+        title: 'Morgenroutine in Mini-Schritten',
+        body: `Routinen entlasten exekutive Funktionen, weil du morgens weniger spontan entscheiden musst, was als N\u00e4chstes kommt. Bei ADHS ist es wichtig, Routinen <b>klein, konkret und flexibel</b> zu halten \u2013 statt perfekte, \u00fcberlange Listen zu bauen, die nach wenigen Tagen abbrechen.<br><br>Eine gute Start-Routine besteht aus 3\u20135 einfachen Schritten, die an die meisten Tage passen und im Zweifel gek\u00fcrzt werden k\u00f6nnen.`,
+        exercise: {
+          type: 'text',
+          prompt: 'Notiere 3\u20135 Schritte f\u00fcr eine alltagstaugliche Morgenroutine.',
+          placeholder: 'z. B. Aufstehen, Wasser trinken, Medikamente, kurz den Tag \u00fcberfliegen, erster Mini-Schritt \u2026',
+          key: 'time_s2_morning'
+        }
+      },
+      {
+        type: 'skill',
+        title: 'Abend-Shutdown',
+        body: `Ein kurzer Abend-Shutdown hilft, den Tag bewusst abzuschlie\u00dfen, Gr\u00fcbeln zu reduzieren und den n\u00e4chsten Tag vorzubereiten. Statt lange Abendrituale aufzubauen, reichen <b>3\u20135 wiederkehrende Schritte</b>, die dir signalisieren: F\u00fcr heute ist genug getan.<br><br>Wichtig ist, dass diese Schritte realistisch bleiben und auch an anstrengenden Tagen machbar sind.`,
+        exercise: {
+          type: 'text',
+          prompt: 'Welche 3\u20135 Schritte k\u00f6nnten deinen Abendabschluss bilden?',
+          placeholder: 'z. B. K\u00fcche grob ordnen, kurz Kalender checken, Kleidung rauslegen, Bildschirme aus \u2026',
+          key: 'time_s3_evening'
+        }
+      }
+    ]
+  },
+  {
+    id: 'emotion',
+    icon: '',
+    title: 'Emotionen & Selbstkritik',
+    steps: [
+      {
+        type: 'psycho',
+        title: 'Emotionale Dysregulation bei ADHS',
+        body: `Emotionale Dysregulation ist ein h\u00e4ufig untersch\u00e4tztes Merkmal von ADHS im Erwachsenenalter. Viele Betroffene berichten von intensiven, schnell wechselnden Gef\u00fchlsreaktionen, Schwierigkeiten beim Herunterkommen nach Stressmomenten und einer hohen Sensitivit\u00e4t gegen\u00fcber Kritik oder Ablehnung.<br><br>Dieses Ph\u00e4nomen wird in der Literatur unter anderem als <b>Rejection Sensitive Dysphoria (RSD)</b> beschrieben: eine ausgep\u00e4gte emotionale Reaktion auf wahrgenommene oder tats\u00e4chliche Ablehnung, Kritik oder das Gef\u00fchl des Scheiterns.<br><br>Neben RSD sind auch internalisierte Selbstkritik und negative Selbstbewertung bei Erwachsenen mit ADHS h\u00e4ufig \u2013 als Folge jahrelanger Erfahrungen von Misserfolg, Kritik und dem Eindruck, \u201enicht zu funktionieren\u201c. CBT-Ans\u00e4tze k\u00f6nnen helfen, diese Muster zu erkennen und zu ver\u00e4ndern.`,
+        exercise: {
+          type: 'text',
+          prompt: 'In welchen Situationen reagierst du emotional besonders intensiv oder kritisierst dich selbst stark?',
+          placeholder: 'z. B. bei Fehlern, Kritik von anderen, wenn Aufgaben nicht klappen \u2026',
+          key: 'emotion_s0_situations'
+        }
+      },
+      {
+        type: 'skill',
+        title: 'Automatische Gedanken beobachten',
+        body: `Kognitive Verhaltenstherapie (CBT) geht davon aus, dass unsere <b>automatischen Gedanken</b> in emotionalen Momenten unsere Reaktionen stark beeinflussen. Bei ADHS sind diese Gedanken h\u00e4ufig besonders hart und verallgemeinernd: \u201eIch bin immer so\u201c, \u201eIch schaffe das nie\u201c, \u201eIch bin anders als alle anderen\u201c.<br><br>Ein erster Schritt ist, diese Gedanken zu bemerken \u2013 ohne sie sofort zu bewerten. Das ABC-Modell (Ausl\u00f6ser \u2013 Gedanke \u2013 Konsequenz) hilft, den Zusammenhang zwischen Situation, Gedanke und Gef\u00fchl sichtbar zu machen.`,
+        exercise: {
+          type: 'text',
+          prompt: 'Denke an eine Situation, in der du dich sehr kritisch bewertet hast. Was war der automatische Gedanke?',
+          placeholder: 'Situation: \u2026 / Mein Gedanke: \u2026 / Gef\u00fchl danach: \u2026',
+          key: 'emotion_s1_thoughts'
+        }
+      },
+      {
+        type: 'skill',
+        title: 'Selbstmitgef\u00fchl statt Selbstkritik',
+        body: `Selbstmitgef\u00fchl bedeutet nicht, Fehler zu ignorieren \u2013 sondern sich selbst gegen\u00fcber so zu verhalten, wie man einem guten Freund in derselben Situation begegnen w\u00fcrde.<br><br>Forschungen (u. a. Neff) zeigen, dass Selbstmitgef\u00fchl mit h\u00f6herer Motivation, besserer emotionaler Regulation und weniger Prokrastination verbunden ist \u2013 gerade bei Menschen, die zu intensiver Selbstkritik neigen.<br><br>CBT-Techniken der <b>Selbstvalidierung</b> helfen dabei: Erst anerkennen, was schwer war, bevor man bewertet oder korrigiert.`,
+        exercise: {
+          type: 'text',
+          prompt: 'Schreibe einen Satz des Selbstmitgef\u00fchls f\u00fcr eine Situation, in der du dich zuletzt stark kritisiert hast.',
+          placeholder: 'z. B. \u201eEs war schwierig und ich habe trotzdem etwas versucht. Das z\u00e4hlt.\u201c',
+          key: 'emotion_s2_compassion'
+        }
+      },
+      {
+        type: 'skill',
+        title: 'Notfall-Skillkarte',
+        body: `In intensiven emotionalen Momenten \u2013 starker Frust, Scham, RSD-Reaktion \u2013 hilft es, <b>vorbereitete, kurze Skills</b> griffbereit zu haben, statt in diesem Moment neu entscheiden zu m\u00fcssen.<br><br>Diese Skills dienen der kurzfristigen Regulation: Sie helfen, den ersten intensiven Moment zu \u00fcberbr\u00fccken, bis das Nervensystem sich beruhigt hat. Erst dann ist eine differenzierte Bewertung der Situation m\u00f6glich.`,
+        exercise: {
+          type: 'text',
+          prompt: 'Notiere 2\u20133 kurze Strategien, die dir in emotionalen Hochmomenten helfen.',
+          placeholder: 'z. B. Kurze Pause nehmen, 3x tief atmen, Raum wechseln, jemandem schreiben \u2026',
+          key: 'emotion_s3_skills'
+        }
+      }
+    ]
+  },
+  {
+    id: 'social',
+    title: 'Soziale Situationen',
+    steps: [
+      {
+        type: 'psycho',
+        title: 'ADHS und soziale Interaktion',
+        body: `ADHS beeinflusst soziale Situationen auf vielfältige Weise: Unterbrechungen im Gespräch, Gedanken schweifen ab, impulsive Reaktionen oder das Vergessen wichtiger Verabredungen können den Alltag belasten und Beziehungen strapazieren.<br><br>Viele Erwachsene mit ADHS berichten von einem Gefühl, sozial „nicht mithalten“ zu können – dabei sind die meisten Schwierigkeiten direkt auf ADHS-Symptome zurückführbar, nicht auf mangelndes Interesse oder Empathie.<br><br>CBT-Ansätze (Safren et al.) integrieren gezielt soziale Fähigkeiten wie aktives Zuhören, Impulssteuerung im Gespräch und kommunikative Selbstoffenbarung als Teil der Behandlung.`,
+        exercise: {
+          type: 'text',
+          prompt: 'In welchen sozialen Situationen merkst du am stärksten den Einfluss deiner ADHS?',
+          placeholder: 'z. B. Gespräche bei der Arbeit, Verabredungen vergessen, Impulsivität in Diskussionen ...',
+          key: 'social_s0_situations'
+        }
+      },
+      {
+        type: 'skill',
+        title: 'Aktives Zuhören',
+        body: `Aktives Zuhören ist eine der wichtigsten sozialen Fähigkeiten – und eine, bei der ADHS direkt eingreift: Das Gehirn springt zu Assoziationen, denkt voraus oder verliert den Faden des Gesprächs.<br><br>Techniken wie <b>kurzes nonverbales Rückmelden</b> (Nicken, Augenkontakt), <b>Paraphrasieren</b> („Wenn ich dich richtig verstehe, ...“) und das bewusste <b>Aushalten von Pausen</b> helfen, präsent zu bleiben und Missverständnisse zu reduzieren.`,
+        exercise: {
+          type: 'text',
+          prompt: 'Welche Technik möchtest du im nächsten Gespräch gezielt ausprobieren?',
+          placeholder: 'z. B. Ich will heute in Gesprächen bewusst nicht unterbrechen und zweimal nachfragen ...',
+          key: 'social_s1_listening'
+        }
+      },
+      {
+        type: 'skill',
+        title: 'Selbstoffenbarung & ADHS',
+        body: `Eine häufige Frage: Soll ich anderen von meiner ADHS erzählen? Es gibt keine universelle Antwort – aber Forschung zeigt, dass selektive Selbstoffenbarung in wichtigen Beziehungen (Partnerschaft, enger Freundeskreis, Vorgesetzte) häufig Druck reduziert und Unterstützung eröffnet.<br><br>CBT-basierte Kommunikationsmodelle empfehlen, konkret und situationsbezogen zu beschreiben, wie ADHS sich äußert – statt pauschale Erklärungen zu geben.`,
+        exercise: {
+          type: 'text',
+          prompt: 'Gibt es jemanden, dem gegenüber du über deine ADHS sprechen möchtest? Was wäre eine konkrete, kurze Formulierung?',
+          placeholder: 'z. B. Bei mir läuft es besser, wenn ich Aufgaben schriftlich bekomme – das liegt an meiner ADHS. ...',
+          key: 'social_s2_disclosure'
+        }
+      },
+      {
+        type: 'skill',
+        title: 'Impulsivität im Gespräch managen',
+        body: `Impulsive Äußerungen – unterbrechen, Gedanken sofort aussprechen, spontane Reaktionen – sind bei ADHS neurobiologisch begründet. Das Bewusstsein dafür ist der erste Schritt.<br><br>Kurze Strategien aus der CBT: <b>Gedanken kurz notieren</b> statt sofort zu sprechen, die <b>3-Sekunden-Pause</b> vor dem Antworten einbauen, oder einen <b>persönlichen Cue</b> vereinbaren (z. B. eine Person bittet, ein Handzeichen zu machen).`,
+        exercise: {
+          type: 'text+check',
+          prompt: 'Wähle eine Strategie gegen Impulsivität und notiere, wann du sie das nächste Mal einsetzen wirst.',
+          placeholder: 'z. B. Ich notiere heute beim Meeting Gedanken kurz auf Papier, statt sofort zu sprechen ...',
+          key: 'social_s3_impulse',
+          checkLabel: 'Ich habe diese Strategie in einer Situation angewendet'
+        }
+      }
+    ]
+  },
+  {
+    id: 'selbstwert',
+    title: 'Selbstwert & Identität',
+    steps: [
+      {
+        type: 'psycho',
+        title: 'ADHS und Selbstbild',
+        body: `Viele Erwachsene mit ADHS haben über Jahre ein negatives Selbstbild entwickelt – als Folge von Misserfolgen, Kritik und dem Gefühl, „anders“ zu sein. Dieses internalisierte Bild ist oft unabhängig von tatsächlichen Fähigkeiten und wird durch ADHS-typische Denkmúster verstärkt.<br><br>Klinische Konzepte wie das <b>ADHS-bedingte Impostor-Syndrom</b> (Gefühl, ein Betrug zu sein, obwohl man Erfolge hat) oder <b>chronische Selbstzweifel</b> trotz objektiver Kompetenz sind gut dokumentiert.<br><br>CBT-Ansätze arbeiten hier mit der Identifikation von Kernglaubenssätzen und deren schrittweiser Überprüfung und Veränderung.`,
+        exercise: {
+          type: 'text',
+          prompt: 'Welche negativen Glaubenssätze über dich selbst tauchen immer wieder auf?',
+          placeholder: 'z. B. Ich bin zu chaotisch, um erfolgreich zu sein. / Andere haben das alles besser im Griff. ...',
+          key: 'sw_s0_beliefs'
+        }
+      },
+      {
+        type: 'skill',
+        title: 'Stärken mit ADHS erkennen',
+        body: `ADHS bringt neben Herausforderungen auch charakteristische Stärken mit sich, die in der klinischen Praxis häufig unterbewertet werden: <b>Hyperfokus</b> bei intrinsisch motivierenden Aufgaben, <b>Kreativität und assoziatives Denken</b>, <b>hohe Empathie</b> und Spontanität sowie die Fähigkeit, in Krisensituationen besonders effektiv zu handeln.<br><br>Die bewusste Identifikation eigener Stärken ist kein Selbstbetrug – sie ist ein evidenzbasierter Teil der kognitiven Umstrukturierung.`,
+        exercise: {
+          type: 'text',
+          prompt: 'Nenne 3 Stärken oder Fähigkeiten, die du an dir erkennst – auch kleine.',
+          placeholder: 'z. B. Ich bin kreativ / Ich kämpfe mich durch / Ich bin empathisch / Ich denke schnell ...',
+          key: 'sw_s1_strengths'
+        }
+      },
+      {
+        type: 'skill',
+        title: 'Glaubenssätze hinterfragen',
+        body: `Negative Kernglaubenssätze (z. B. „Ich bin unzuverlässig“) fühlen sich wie Fakten an – sind aber Interpretationen, die überprüft werden können. Die kognitive Umstrukturierung fragt: <b>Welche Beweise stützen diesen Gedanken? Welche widersprechen ihm?</b><br><br>Ein hilfreicher Einstieg ist die Frage: „Würde ich diesen Satz auch über einen guten Freund mit ADHS sagen?“ Wenn nicht – warum gilt er für mich?`,
+        exercise: {
+          type: 'text',
+          prompt: 'Wähle einen negativen Glaubenssatz und suche 2 konkrete Gegenbeweise aus deinem Leben.',
+          placeholder: 'Glaubenssatz: ... / Gegenbeweis 1: ... / Gegenbeweis 2: ...',
+          key: 'sw_s2_reframe'
+        }
+      },
+      {
+        type: 'skill',
+        title: 'Ein neues Narrativ entwickeln',
+        body: `Identität bei ADHS ist nicht in Stein gemeisselt. Ein zentrales Ziel der CBT ist es, vom Selbstbild „Ich bin kaputt / dysfunktional“ zu einem differenzierteren Bild zu gelangen: „Mein Gehirn funktioniert anders – mit Herausforderungen UND mit Stärken.“<br><br>Das ist kein erzwungener Optimismus, sondern ein realistischeres, vollständigeres Selbstbild, das als Grundlage für Veränderung stabiler ist.`,
+        exercise: {
+          type: 'text+check',
+          prompt: 'Schreibe einen Satz, der dein neues, realistischeres Selbstbild beschreibt.',
+          placeholder: 'z. B. Ich habe ADHS und das erklärt vieles – es definiert mich aber nicht vollständig. ...',
+          key: 'sw_s3_narrative',
+          checkLabel: 'Ich habe diesen Satz heute bewusst gelesen'
+        }
+      }
+    ]
+  },
+
+  {
+    id: 'schlaf',
+    title: 'Schlaf & Erholung',
+    steps: [
+      {
+        type: 'psycho',
+        title: 'ADHS und Schlaf',
+        body: `Menschen mit ADHS haben häufig einen verzögerten Schlaf-Wach-Rhythmus: Das Einschlafen gelingt oft erst spät, das Aufwachen fällt schwer. Ursachen sind ein dysreguliertes Dopaminsystem, abendliches Hyperfokussieren sowie eine genetisch bedingte Verschiebung des zirkadianen Rhythmus um 1-2 Stunden.<br><br>Schlafmangel verstärkt wiederum alle ADHS-Symptome – Konzentration, Impulsivität und Emotionsregulation verschlechtern sich messbar. Es entsteht ein Teufelskreis, der sich aber durch gezielte Schlafroutinen durchbrechen lässt.`,
+        exercise: {
+          type: 'text',
+          prompt: 'Beschreibe dein aktuelles Schlafmuster: Wann schläfst du ein, wann wachst du auf – und was stört deinen Schlaf am häufigsten?',
+          placeholder: 'z. B. Ich schlafe meist erst gegen 1 Uhr ein, weil ich noch am Handy bin ...',
+          key: 'schlaf_s0_pattern'
+        }
+      },
+      {
+        type: 'skill',
+        title: 'Schlafhygiene bei ADHS',
+        body: `Schlafhygiene meint gezielte Verhaltensweisen, die den Schlaf-Wach-Rhythmus stabilisieren. Für ADHS besonders wirksam: <b>feste Aufstehzeit</b> (auch am Wochenende), <b>kein Bildschirm 45 Minuten vor dem Schlafen</b>, <b>rote/warme Beleuchtung</b> ab 20 Uhr (reduziert Melatonin-Suppression) sowie ein <b>kühles, dunkles Schlafzimmer</b>.<br><br>Wichtig: Die Aufstehzeit ist wirksamer als die Einschlafzeit. Wer jeden Tag zur gleichen Zeit aufsteht, reguliert seinen Rhythmus automatisch.`,
+        exercise: {
+          type: 'text+check',
+          prompt: 'Wähle eine Schlafhygiene-Maßnahme, die du diese Woche täglich umsetzen willst.',
+          placeholder: 'z. B. Ich lege mein Handy ab 22:30 Uhr weg und lese stattdessen 15 Minuten ...',
+          key: 'schlaf_s1_hygiene',
+          checkLabel: 'Ich habe diese Maßnahme heute umgesetzt'
+        }
+      },
+      {
+        type: 'skill',
+        title: 'Einschlafroutine gestalten',
+        body: `Eine feste Einschlafroutine signalisiert dem ADHS-Gehirn: Jetzt ist Ruhe. Effektiv sind kurze, immer gleiche Abfolgen von 20-30 Minuten – z. B. Zähneputzen → kurzes Stretching → Lesen → Licht aus. Wichtig: Die Routine muss angenehm sein, nicht perfekt.<br><br>Wenn-Dann-Pläne sind hier besonders hilfreich, weil sie die Entscheidungsbelastung am Abend minimieren – bei ADHS ein häufiger Stolperstein.`,
+        exercise: {
+          type: 'ifthen',
+          contextKey: 'schlaf_s2_ctx',
+          examples: {
+            work: 'z. B. Wenn es 22:00 Uhr ist, dann schalte ich den PC aus und starte meine Abendroutine.',
+            home: 'z. B. Wenn ich mich müde fühle, dann gehe ich sofort ins Schlafzimmer statt noch kurz auf das Handy.'
+          },
+          key: 'schlaf_s2_ifthen'
+        }
+      },
+      {
+        type: 'psycho',
+        title: 'Erholung tagsüber',
+        body: `Erholung bei ADHS bedeutet nicht zwingend Schlaf – sondern Reizreduktion. Kurze <b>Mikropausen</b> (5 Minuten, Augen schließen, keine Bildschirme) reduzieren kortikale Überstimulation und verbessern Fokus und Impulsivität nachweislich.<br><br>Body-Doubling, leichte Bewegung und bewusstes Abschalten nach intensiven Aufgaben sind ebenso wirksame Erholungsstrategien wie ein klassisches Nickerchen.`,
+        exercise: {
+          type: 'text',
+          prompt: 'Welche Erholungsstrategie passt zu deinem Alltag? Wann und wie könntest du sie einbauen?',
+          placeholder: 'z. B. Nach der Mittagspause 5 Minuten Augen schließen und Musik hören ...',
+          key: 'schlaf_s3_recovery'
+        }
+      }
+    ]
+  },
+  {
+    id: 'medikamente',
+    title: 'Medikamente & ADHS',
+    steps: [
+      {
+        type: 'psycho',
+        title: 'Wie Stimulanzien wirken',
+        body: `Methylphenidat und Amphetaminderivate erhöhen die Verfügbarkeit von Dopamin und Noradrenalin im präfrontalen Kortex – dem Bereich, der für Impulskontrolle, Arbeitsgedächtnis und Aufmerksamkeitssteuerung zuständig ist. Sie ersetzen keine Fähigkeiten, sondern schaffen den neurobiologischen Zustand, in dem vorhandene Fähigkeiten abrufbar werden.<br><br>Stimulanzien wirken bei ca. 70-80% der Betroffenen gut. Sie sind kein Zeichen von Schwäche – sie sind Neurobiologie.`,
+        exercise: {
+          type: 'text',
+          prompt: 'Was weißt du bereits über deine Medikation – und was würdest du gerne besser verstehen?',
+          placeholder: 'z. B. Ich weiß, dass Ritalin die Konzentration verbessert, aber nicht warum die Wirkung nachmittags nachlässt ...',
+          key: 'med_s0_knowledge'
+        }
+      },
+      {
+        type: 'psycho',
+        title: 'Häufige Missverständnisse',
+        body: `<b>Mythos 1:</b> Stimulanzien machen abhängig. Tatsächlich senken sie bei korrekter Dosierung das Suchtrisiko, da sie den Dopaminmangel ausgleichen.<br><b>Mythos 2:</b> Wenn die Medikation hilft, heißt das, ich habe wirklich ADHS. Das stimmt – aber auch Menschen ohne ADHS zeigen kurzfristig bessere Konzentration, weshalb dieser Test diagnostisch ungeeignet ist.<br><b>Mythos 3:</b> Medikamente reichen allein. Kombination mit CBT zeigt die beste Langzeitwirkung.`,
+        exercise: {
+          type: 'text',
+          prompt: 'Welcher Mythos oder welche Unsicherheit rund um deine Medikation beschäftigt dich?',
+          placeholder: 'z. B. Ich frage mich oft, ob ich die Medikamente wirklich brauche oder ob ich nur zu wenig Disziplin habe ...',
+          key: 'med_s1_myths'
+        }
+      },
+      {
+        type: 'skill',
+        title: 'Medikamenten-Routine',
+        body: `Die größte Herausforderung bei Stimulanzien ist Konsistenz – besonders bei ADHS. Hilfreiche Strategien: <b>Medikament sichtbar platzieren</b> (neben der Zahnbürste), <b>Einnahme an eine bestehende Routine koppeln</b> (z. B. Frühstück), <b>Handy-Reminder</b> nur als Backup, nicht als Hauptstrategie.<br><br>Dosiertagebücher oder Apps helfen, Wirkung und Nebenwirkungen zu beobachten und in Gesprächen mit dem Psychiater gezielt zu berichten.`,
+        exercise: {
+          type: 'ifthen',
+          contextKey: 'med_s2_ctx',
+          examples: {
+            work: 'z. B. Wenn ich morgens Kaffee koche, dann nehme ich gleichzeitig mein Medikament.',
+            home: 'z. B. Wenn ich frühstücke, dann liegt das Medikament bereits auf dem Tisch.'
+          },
+          key: 'med_s2_ifthen'
+        }
+      },
+      {
+        type: 'skill',
+        title: 'Nebenwirkungen managen',
+        body: `Häufige Nebenwirkungen bei Stimulanzien: <b>Appetitreduktion</b> (Lösung: Frühstück vor Einnahme, nahrhafter Spätsnack), <b>Einschlafprobleme</b> (Lösung: Einnahme nicht nach 14 Uhr), <b>Rebound-Effekt</b> am Nachmittag (Lösung: Überbrückungsdosis oder frühzeitiger Abbau einplanen), <b>emotionale Abflachung</b> (Lösung: Dosisreduktion mit Arzt besprechen).<br><br>Keine Nebenwirkung einfach aushalten – fast alle lassen sich durch Anpassung reduzieren.`,
+        exercise: {
+          type: 'text+check',
+          prompt: 'Beschreibe eine Nebenwirkung, die dich belastet – und eine mögliche Strategie, die du mit deinem Arzt besprechen könntest.',
+          placeholder: 'z. B. Der Rebound gegen 16 Uhr macht mich gereizt. Ich könnte fragen, ob eine kleine Nachmittagsdosis hilft ...',
+          key: 'med_s3_sideeffects',
+          checkLabel: 'Ich habe das mit meinem Arzt / meiner Ärztin besprochen'
+        }
+      }
+    ]
+  },
+  {
+    id: 'beziehungen',
+    title: 'Beziehungen & Familie',
+    steps: [
+      {
+        type: 'psycho',
+        title: 'ADHS in der Partnerschaft',
+        body: `ADHS-Symptome wirken sich direkt auf Beziehungen aus: Vergesslichkeit, Desorganisation und emotionale Dysregulation werden von Partnern häufig als Gleichgültigkeit oder mangelnde Wertschätzung erlebt. Der Partner ohne ADHS übernimmt unbewusst immer mehr Verantwortung – bis zur Erschöpfung.<br><br>Forschungen zeigen: Paare, in denen eine Person ADHS hat, berichten häufiger über Konflikte und niedrigere Beziehungszufriedenheit. Gleichzeitig ist Wissen über ADHS der stärkste Schutzfaktor – Paare, die ADHS gemeinsam verstehen, bewältigen es deutlich besser.`,
+        exercise: {
+          type: 'text',
+          prompt: 'Wie wirkt sich deine ADHS auf deine wichtigste Beziehung aus – und was wünscht du dir dort?',
+          placeholder: 'z. B. Mein Partner ärgert sich oft, wenn ich Dinge vergesse. Ich wünsche mir, dass er versteht, dass es kein Absicht ist ...',
+          key: 'bez_s0_impact'
+        }
+      },
+      {
+        type: 'skill',
+        title: 'Kommunikationsstrategien',
+        body: `Drei evidenzbasierte Strategien für ADHS-Paare:<br><br><b>1. Strukturierte Gesprächszeiten</b> – kurze, regelmäßige Check-ins (10 Min/Woche) statt spontaner Großkonflikte.<br><b>2. Externalisierung</b> – ADHS als drittes Element im Gespräch behandeln: Nicht Du bist vergesslich, sondern Die ADHS macht es schwer, daran zu denken.<br><b>3. Aufgabenteilung nach Stärken</b> – Wer was übernimmt, wird nicht nach Fairness entschieden, sondern danach, wer es zuverlässiger schafft.`,
+        exercise: {
+          type: 'text+check',
+          prompt: 'Welche dieser Strategien willst du diese Woche ausprobieren – und in welcher Situation?',
+          placeholder: 'z. B. Ich schlage meinem Partner vor, jeden Sonntag 10 Minuten die Woche zu besprechen ...',
+          key: 'bez_s1_communication',
+          checkLabel: 'Ich habe das Gespräch geführt'
+        }
+      },
+      {
+        type: 'skill',
+        title: 'Emotionale Reaktionen im Kontakt',
+        body: `Emotionale Dysregulation ist einer der häufigsten Beziehungsstressoren bei ADHS. Kleine Kritik wird als schwerer Angriff erlebt, Frustration entlädt sich impulsiv. Aus Sicht der DBT hilft hier: <b>STOP-Technik</b> (Stop, Take a breath, Observe, Proceed), <b>Auszeit vereinbaren</b> (Signal: Ich brauche 10 Minuten) und im Nachgang <b>Reparatur-Gespräche</b> führen.<br><br>Der Partner muss wissen: Das impulsive Verhalten ist nicht böswillig – und Reparatur ist möglich.`,
+        exercise: {
+          type: 'text',
+          prompt: 'Beschreibe eine Situation, in der deine emotionale Reaktion eine Beziehung belastet hat. Was hätte geholfen?',
+          placeholder: 'z. B. Ich bin ausgerastet, weil mein Partner mich unterbrochen hat. Eine kurze Auszeit hätte geholfen ...',
+          key: 'bez_s2_emotional'
+        }
+      },
+      {
+        type: 'psycho',
+        title: 'ADHS offen ansprechen',
+        body: `Selbstoffenbarung ist eine persönliche Entscheidung – aber sie hat klare Vorteile: Partner, Freunde und Kollegen können Verhalten richtig einordnen, statt es persönlich zu nehmen. Studien zeigen, dass gezielte Offenbarung (nicht pauschales Klagen) Beziehungsqualität und gegenseitiges Verständnis verbessert.<br><br>Hilfreich ist ein klares Erklärungsmodell: ADHS ist eine neurobiologische Besonderheit – keine Faulheit, keine Ausrede. Ich arbeite daran, und ich bitte um konkrete Unterstützung bei X.`,
+        exercise: {
+          type: 'text+check',
+          prompt: 'Formuliere einen Satz, mit dem du jemandem Wichtigem deine ADHS erklären würdest.',
+          placeholder: 'z. B. Mein Gehirn hat Schwierigkeiten, die Aufmerksamkeit selbst zu regulieren – deshalb vergesse ich manchmal Dinge, nicht weil sie mir egal sind ...',
+          key: 'bez_s3_disclosure',
+          checkLabel: 'Ich habe diesen Satz mit jemandem geteilt'
+        }
+      }
+    ]
+  }
+];
+
+const CHECKIN_DIMS = [
+  { key: 'focus', label: 'Fokus & Konzentration', min: 'Sehr zerstreut', max: 'Sehr fokussiert' },
+  { key: 'energy', label: 'Energie & Antrieb', min: 'Erschöpft', max: 'Voller Energie' },
+  { key: 'stress', label: 'Innere Unruhe', min: 'Sehr ruhig', max: 'Sehr unruhig' },
+  { key: 'mood', label: 'Stimmung', min: 'Sehr gedrückt', max: 'Sehr gut' }
+];
+
+// ===================== STATE =====================
+let currentTab = 'home';
+let currentModuleIndex = 0;
+let currentStepIndex = 0;
+let timerInterval = null;
+let timerSeconds = 25 * 60;
+let timerRunning = false;
+
+function ls(key, val) {
+  if (val === undefined) {
+    try { return JSON.parse(localStorage.getItem('ff_' + key)); } catch { return null; }
+  } else {
+    localStorage.setItem('ff_' + key, JSON.stringify(val));
+  }
+}
+
+// ===================== NAV =====================
+function showTab(tab) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const stepNavEl = document.querySelector('.step-nav'); if(stepNavEl) stepNavEl.style.display = '';
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  const screen = document.getElementById('screen-' + tab);
+  if (screen) screen.classList.add('active');
+  const nb = document.getElementById('nav-' + tab);
+  if (nb) nb.classList.add('active');
+  document.getElementById('step-view').classList.remove('visible');
+  currentTab = tab;
+  if (tab === 'home') renderHome();
+  if (tab === 'heute') { renderHeute(); renderBraindumpHistory(); }
+  if (tab === 'programm') renderModules();
+  if (tab === 'ich') { renderIch(); dialogInit(); }
+  if (tab === 'notizen') renderNotes();
+  if (tab === 'wissen') renderWissenList();
+}
+
+  // DARK MODE
+  function toggleDark() {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  document.documentElement.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  ls('dark_mode', !isDark);
+  updateDarkIcon(!isDark);
+  }
+  function updateDarkIcon(dark) {
+  const icon = document.getElementById('dark-icon');
+  if (!icon) return;
+  if (dark) {
+    icon.innerHTML = '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>';
+    icon.style.stroke = '#f59e0b';
+    } else {
+    icon.innerHTML = '<path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>';
+    icon.style.stroke = 'var(--text-muted)';
+    }
+  }
+  function initDarkMode() {
+    const saved = ls('dark_mode');
+    if (saved) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+      updateDarkIcon(true);
+    }
+  }
+
+// ONBOARDING
+  function checkOnboarding() {
+    if (!ls('onboarding_done')) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById('screen-onboarding').classList.add('active');
+      document.querySelector('.bottom-nav').style.display = 'none';
+    }
+  }
+  function onbNext(n) {
+    document.querySelectorAll('.onb-step').forEach(s => s.classList.remove('active'));
+    document.getElementById('onb-' + n).classList.add('active');
+    if (n === 4) setTimeout(initASRS, 50);
+  }
+  function onbSaveName() {
+    const v = document.getElementById('onb-name').value.trim();
+    if (v) ls('user_name', v);
+    onbNext(3);
+  }
+  function finishOnboarding() {
+    ls('onboarding_done', true);
+    if (!ls('start_date')) ls('start_date', new Date().toISOString());
+    document.querySelector('.bottom-nav').style.display = '';
+    document.getElementById('screen-onboarding').classList.remove('active');
+    showTab('home');
+  }
+
+// ===================== HOME =====================
+function renderHome() {
+  const h = new Date().getHours();
+  const userName = ls('user_name') ? ', ' + ls('user_name') : '';
+  const greet = (h < 12 ? 'Guten Morgen' : h < 17 ? 'Guten Tag' : 'Guten Abend') + userName + '.';
+  document.getElementById('home-greeting').textContent = greet;
+  const fi = document.getElementById('focus-input');
+  fi.value = ls('focus_today') || '';
+  renderHomeProgress();
+}
+
+function saveFocus() {
+  const v = document.getElementById('focus-input').value;
+  ls('focus_today', v);
+  const d = new Date().toLocaleDateString('de-DE');
+  ls('focus_today_meta', { date: d });
+  renderHomeProgress();
+  const fi2 = document.getElementById('focus-input-heute');
+  if (fi2) fi2.value = v;
+}
+
+function syncFocus(from) {
+  const v = from === 'heute' ? document.getElementById('focus-input-heute').value : document.getElementById('focus-input').value;
+  ls('focus_today', v);
+  const other = from === 'heute' ? document.getElementById('focus-input') : document.getElementById('focus-input-heute');
+  if (other) other.value = v;
+}
+
+function renderHomeProgress() {
+  const area = document.getElementById('home-progress-area');
+  if (!area) return;
+
+  const todayDE = new Date().toLocaleDateString('de-DE');
+  const todayISO = new Date().toISOString().slice(0, 10);
+
+  const storedFocus = ls('focus_today_meta') || {};
+  if (storedFocus.date && storedFocus.date !== todayDE) {
+    ls('focus_today', '');
+    ls('focus_today_meta', {});
+    const fi1 = document.getElementById('focus-input');
+    const fi2 = document.getElementById('focus-input-heute');
+    if (fi1) fi1.value = '';
+    if (fi2) fi2.value = '';
+  }
+
+  const focusVal = ls('focus_today');
+  const hasFocus = !!(focusVal && typeof focusVal === 'string' && focusVal.trim().length > 0);
+
+  const storedCheckin = ls('checkin_today') || {};
+  if (storedCheckin.date && storedCheckin.date !== todayDE) {
+    ls('checkin_today', {});
+  }
+
+  const checkinData = ls('checkin_today') || {};
+  const checkinToday = checkinData.date === todayDE;
+  const todayDone = [hasFocus, checkinToday].filter(Boolean).length;
+
+  const pmrLast = ls('pmr_last_date');
+  const atemLast = ls('atem_last_date');
+  const pmrToday = pmrLast === todayISO;
+  const atemToday = atemLast === todayISO;
+  const relaxDone = [pmrToday, atemToday].filter(Boolean).length;
+
+  const m = MODULES[0];
+  const prog = ls('prog_org') || 0;
+  const pct = Math.round((prog / m.steps.length) * 100);
+
+  area.innerHTML = `
+    <div class="progress-pill">
+      <div class="prog-icon-box">
+        <svg viewBox="0 0 24 24" style="width:18px;height:18px;stroke:var(--green-dark);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round">
+          <rect x="3" y="4" width="18" height="18" rx="2" />
+          <line x1="16" y1="2" x2="16" y2="6" />
+          <line x1="8" y1="2" x2="8" y2="6" />
+          <line x1="3" y1="10" x2="21" y2="10" />
+        </svg>
+      </div>
+      <div class="prog-text">
+        <div class="prog-title">Heute</div>
+        <div class="prog-sub">
+          ${hasFocus ? '✓ Fokus gesetzt' : '○ Fokus noch offen'} &nbsp;·&nbsp;
+          ${checkinToday ? '✓ Check-in erledigt' : '○ Check-in noch offen'}
+        </div>
+        <div class="prog-bar-wrap">
+          <div class="prog-bar" style="width:${todayDone * 50}%"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="progress-pill">
+      <div class="prog-icon-box">
+        <svg viewBox="0 0 24 24" style="width:18px;height:18px;stroke:var(--green-dark);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round">
+          <path d="M18 8h1a4 4 0 0 1 0 8h-1" />
+          <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z" />
+          <line x1="6" y1="1" x2="6" y2="4" />
+          <line x1="10" y1="1" x2="10" y2="4" />
+          <line x1="14" y1="1" x2="14" y2="4" />
+        </svg>
+      </div>
+      <div class="prog-text">
+        <div class="prog-title">Entspannung</div>
+        <div class="prog-sub">
+          ${pmrToday ? '✓ PMR gemacht' : '○ PMR noch offen'} &nbsp;·&nbsp;
+          ${atemToday ? '✓ Atemübung gemacht' : '○ Atemübung noch offen'}
+        </div>
+        <div class="prog-bar-wrap">
+          <div class="prog-bar" style="width:${relaxDone * 50}%"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="progress-pill">
+      <div class="prog-icon-box">
+        <svg viewBox="0 0 24 24" style="width:18px;height:18px;stroke:var(--green-dark);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round">
+          <path d="M12 2L2 7l10 5 10-5-10-5z" />
+          <path d="M2 17l10 5 10-5" />
+          <path d="M2 12l10 5 10-5" />
+        </svg>
+      </div>
+      <div class="prog-text">
+        <div class="prog-title">${m.title}</div>
+        <div class="prog-sub">Schritt ${prog} von ${m.steps.length} abgeschlossen</div>
+        <div class="prog-bar-wrap">
+          <div class="prog-bar" style="width:${pct}%"></div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+// ===================== HEUTE =====================
+function renderHeute() {
+  const d = new Date();
+  document.getElementById('heute-date').textContent = d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+  const fi2 = document.getElementById('focus-input-heute');
+  fi2.value = ls('focus_today') || '';
+  ['morgen', 'mittag', 'abend'].forEach(slot => renderSlot(slot));
+}
+
+function renderSlot(slot) {
+  const container = document.getElementById('slot-' + slot);
+  const data = ls('slot_' + slot) || ['', '', ''];
+  container.innerHTML = '';
+  data.forEach((val, i) => {
+    const done = ls('slot_done_' + slot + '_' + i) || false;
+    const div = document.createElement('div');
+    div.className = 'slot-item' + (done ? ' done' : '');
+    div.innerHTML = `<input type="checkbox" class="slot-cb" ${done ? 'checked' : ''} onchange="toggleSlotDone('${slot}',${i},this)">
+      <input type="text" placeholder="Aufgabe hinzufügen …" value="${val}" oninput="saveSlotItem('${slot}',${i},this.value)">`;
+    container.appendChild(div);
+  });
+}
+
+function saveSlotItem(slot, i, val) {
+  const data = ls('slot_' + slot) || ['', '', ''];
+  data[i] = val;
+  ls('slot_' + slot, data);
+}
+
+function toggleSlotDone(slot, i, el) {
+  ls('slot_done_' + slot + '_' + i, el.checked);
+  renderSlot(slot);
+}
+
+// ===================== TIMER =====================
+function setTimer(mins) { resetTimer(); timerSeconds = mins * 60; updateTimerDisplay(); }
+function startTimer() {
+  if (timerRunning) return;
+  timerRunning = true;
+  timerInterval = setInterval(() => {
+    if (timerSeconds <= 0) { clearInterval(timerInterval); timerRunning = false; updateTimerDisplay(); return; }
+    timerSeconds--;
+    updateTimerDisplay();
+  }, 1000);
+}
+function pauseTimer() { clearInterval(timerInterval); timerRunning = false; }
+function resetTimer() { pauseTimer(); timerSeconds = 25 * 60; updateTimerDisplay(); }
+function updateTimerDisplay() {
+  const m = Math.floor(timerSeconds / 60).toString().padStart(2, '0');
+  const s = (timerSeconds % 60).toString().padStart(2, '0');
+  document.getElementById('timer-display').textContent = m + ':' + s;
+}
+
+// ===================== MODULES =====================
+  // ── UNLOCK LOGIC ──
+  const MODULE_ORDER = ['org','focus','time','emotion','social','selbstwert','schlaf','medikamente','beziehungen'];
+
+  function getUnlockedCount() {
+    let startDate = ls('start_date');
+    if (!startDate) {
+      startDate = new Date().toISOString();
+      ls('start_date', startDate);
+    }
+    const daysSinceStart = Math.floor((Date.now() - new Date(startDate).getTime()) / (1000 * 60 * 60 * 24));
+    const weeksSince = Math.floor(daysSinceStart / 7);
+    return Math.min(MODULE_ORDER.length, weeksSince + 1); // always at least 1
+  }
+
+  function isModuleLocked(modId) {
+    const idx = MODULE_ORDER.indexOf(modId);
+    if (idx === -1) return false;
+    return idx >= getUnlockedCount();
+  }
+
+  function getDaysUntilNextUnlock() {
+    let startDate = ls('start_date') || new Date().toISOString();
+    const daysSinceStart = Math.floor((Date.now() - new Date(startDate).getTime()) / (1000 * 60 * 60 * 24));
+    return 7 - (daysSinceStart % 7);
+  }
+
+  // ── NOTES OVERVIEW ──
+  // Mapping of all exercise keys to readable labels
+  const EXERCISE_LABELS = {
+    'org_s0_where':          { module: 'Organisation', label: 'Wo merkst du Anlaufschwierigkeiten?' },
+    'org_s1_onetask':        { module: 'Organisation', label: 'Deine eine wichtige Aufgabe' },
+    'org_s2_task':           { module: 'Organisation', label: '5-Minuten-Start: Aufgabe' },
+    'org_s3_lists':          { module: 'Organisation', label: 'Heute-Liste / Nicht-heute-Liste' },
+    'org_s4_ifthen':         { module: 'Organisation', label: 'Wenn-Dann-Plan' },
+    'org_s5_reward':         { module: 'Organisation', label: 'Meine Belohnung' },
+    'focus_s0_situations':   { module: 'Fokus', label: 'Fokus-Herausforderungen' },
+    'focus_s1_block':        { module: 'Fokus', label: 'Ablenkungsblock-Strategie' },
+    'focus_s2_parking':      { module: 'Fokus', label: 'Gedanken-Parkplatz' },
+    'focus_s3_env':          { module: 'Fokus', label: 'Meine Fokusumgebung' },
+    'time_s0_where':         { module: 'Zeit', label: 'Zeitwahrnehmung' },
+    'time_s1_blocks':        { module: 'Zeit', label: 'Zeitblöcke' },
+    'time_s2_morning':       { module: 'Zeit', label: 'Morgenroutine' },
+    'time_s3_evening':       { module: 'Zeit', label: 'Abendroutine' },
+    'emotion_s0_situations': { module: 'Emotionen', label: 'Intensive Reaktionssituationen' },
+    'emotion_s1_thoughts':   { module: 'Emotionen', label: 'Automatischer Gedanke' },
+    'emotion_s2_compassion': { module: 'Emotionen', label: 'Selbstmitgefühl-Satz' },
+    'emotion_s3_skills':     { module: 'Emotionen', label: 'Notfall-Skills' },
+    'social_s0_situations':  { module: 'Soziales', label: 'Soziale Herausforderungen' },
+    'social_s1_listening':   { module: 'Soziales', label: 'Zuhör-Strategie' },
+    'social_s2_disclosure':  { module: 'Soziales', label: 'Selbstoffenbarung' },
+    'social_s3_impulse':     { module: 'Soziales', label: 'Impuls-Strategie' },
+    'sw_s0_beliefs':         { module: 'Selbstwert', label: 'Negative Glaubenssätze' },
+    'sw_s1_strengths':       { module: 'Selbstwert', label: 'Meine Stärken' },
+    'sw_s2_reframe':         { module: 'Selbstwert', label: 'Gegenbeweise' },
+    'sw_s3_narrative':       { module: 'Selbstwert', label: 'Mein neues Narrativ' },
+  };
+
+  function renderNotes() {
+    const container = document.getElementById('notes-container');
+    if (!container) return;
+    const byModule = {};
+    for (const [key, meta] of Object.entries(EXERCISE_LABELS)) {
+      const val = ls(key);
+      if (!val) continue;
+      let text = '';
+      if (typeof val === 'string') text = val;
+      else if (val.today || val.later) text = (val.today ? 'Heute: ' + val.today : '') + (val.later ? '\nNicht heute: ' + val.later : '');
+      else if (val['if'] || val['then']) text = 'Wenn: ' + (val['if']||'–') + '\nDann: ' + (val['then']||'–');
+      if (!text.trim()) continue;
+      if (!byModule[meta.module]) byModule[meta.module] = [];
+      byModule[meta.module].push({ label: meta.label, text });
+    }
+    if (Object.keys(byModule).length === 0) {
+      container.innerHTML = '<div class="empty-state">Noch keine Notizen vorhanden.<br>Bearbeite Module im Programm-Tab.</div>';
+      return;
+    }
+    container.innerHTML = Object.entries(byModule).map(([mod, entries]) => `
+      <div class="notes-module-block">
+        <div class="section-label" style="margin-bottom:8px">${mod}</div>
+        ${entries.map(e => `
+          <div class="card" style="margin-bottom:8px;padding:14px 16px">
+            <div class="card-label">${e.label}</div>
+            <div class="card-sub" style="white-space:pre-line;color:var(--text)">${e.text}</div>
+          </div>`).join('')}
+      </div>`).join('');
+  }
+
+function renderModules() {
+  const list = document.getElementById('module-list');
+  list.innerHTML = '';
+  MODULES.forEach((mod, mi) => {
+    const prog = ls('prog_' + mod.id) || 0;
+    const total = mod.steps.length;
+    const pct = total > 0 ? Math.round((prog / total) * 100) : 0;
+    const done = total > 0 && prog >= total;
+    const locked = isModuleLocked(mod.id);
+    const div = document.createElement('div');
+    div.className = 'module-item' + (locked ? ' locked' : '');
+    div.style.opacity = locked ? '0.55' : '1';
+    const svgIcons = {
+      org:     '<svg viewBox="0 0 24 24" style="width:20px;height:20px;stroke:var(--green-dark);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>',
+      focus:   '<svg viewBox="0 0 24 24" style="width:20px;height:20px;stroke:var(--green-dark);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>',
+      time:    '<svg viewBox="0 0 24 24" style="width:20px;height:20px;stroke:var(--green-dark);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+      emotion:     '<svg viewBox="0 0 24 24" style="width:20px;height:20px;stroke:var(--green-dark);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>',
+      social:      '<svg viewBox="0 0 24 24" style="width:20px;height:20px;stroke:var(--green-dark);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>',
+      selbstwert:  '<svg viewBox="0 0 24 24" style="width:20px;height:20px;stroke:var(--green-dark);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.6l-1-1a5.5 5.5 0 00-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 000-7.8z"/></svg>',
+      schlaf:      '<svg viewBox="0 0 24 24" style="width:20px;height:20px;stroke:var(--green-dark);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>',
+      medikamente: '<svg viewBox="0 0 24 24" style="width:20px;height:20px;stroke:var(--green-dark);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><path d="M7 17v4m-2-2h4"/></svg>',
+      beziehungen: '<svg viewBox="0 0 24 24" style="width:20px;height:20px;stroke:var(--green-dark);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>',
+    };    div.innerHTML = `
+      <div class="module-item-header">
+        <div class="module-icon-box">${svgIcons[mod.id] || ''}</div>
+        <div class="module-info">
+          <div class="module-name">${mod.title}</div>
+          <div class="module-steps-sub">${locked ? ('In ' + getDaysUntilNextUnlock() + ' Tagen verfügbar') : (total > 0 ? prog + '/' + total + ' Schritte' : 'In Entwicklung')}</div>
+        </div>
+        ${done ? '<span class="badge badge-done">✓ Fertig</span>' : (locked ? '' : '<span class="badge">' + pct + '%</span>')}
+      </div>
+      ${(!locked && total > 0) ? `<div class="module-prog"><div class="module-prog-bar-wrap"><div class="module-prog-bar" style="width:${pct}%"></div></div></div>` : ''}
+    `;
+    if (!locked && total > 0) div.onclick = () => openModule(mi);
+    list.appendChild(div);
+  });
+}
+
+// ===================== STEPS =====================
+function openModule(mi) {
+  currentModuleIndex = mi;
+  currentStepIndex = ls('prog_' + MODULES[mi].id) || 0;
+  if (currentStepIndex >= MODULES[mi].steps.length) currentStepIndex = 0;
+  showStep();
+}
+
+function showStep() {
+  const mod = MODULES[currentModuleIndex];
+  const step = mod.steps[currentStepIndex];
+  const total = mod.steps.length;
+  document.getElementById('step-module-title').textContent = mod.title;
+  document.getElementById('step-prog-text').textContent = `Schritt ${currentStepIndex + 1} von ${total}`;
+  document.getElementById('step-prog-bar').style.width = ((currentStepIndex + 1) / total * 100) + '%';
+  document.getElementById('step-view').classList.add('visible');
+  const dbg = document.getElementById('step-debug'); if(dbg){ dbg.textContent = 'Debug: Step ' + (currentStepIndex+1) + ' / gespeichert: ' + (ls('prog_'+mod.id)||0); }
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const stepNavEl = document.querySelector('.step-nav'); if(stepNavEl) stepNavEl.style.display = '';
+
+  const prevBtn = document.getElementById('step-prev-btn');
+  const nextBtn = document.getElementById('step-next-btn');
+  prevBtn.style.display = currentStepIndex === 0 ? 'none' : '';
+  const isLast = currentStepIndex === total - 1;
+  nextBtn.textContent = isLast ? 'Modul abschließen ' : 'Weiter →';
+  nextBtn.className = isLast ? 'btn-next btn-finish' : 'btn-next';
+
+  const content = document.getElementById('step-content');
+  content.innerHTML = `
+    <div>
+      <span class="step-type-badge ${step.type === 'psycho' ? 'badge-psycho' : 'badge-skill'}">${step.type === 'psycho' ? ' Psychoedukation' : '️ Skill'}</span>
+    </div>
+    <div class="step-title-big">${step.title}</div>
+    <div class="step-body">${step.body}</div>
+    ${renderExercise(step)}
+  `;
+  loadExerciseData(step);
+}
+
+function renderExercise(step) {
+  const ex = step.exercise;
+  if (!ex) return '';
+  let html = `<div class="exercise-card"><div class="exercise-label">✏️ Übung für dich</div>`;
+  if (ex.type === 'text') {
+    html += `<div class="exercise-prompt">${ex.prompt}</div><textarea class="exercise-textarea" id="ex-textarea" placeholder="${ex.placeholder}" oninput="saveExText('${ex.key}', this.value)"></textarea>`;
+  } else if (ex.type === 'text+check') {
+    html += `<div class="exercise-prompt">${ex.prompt}</div><textarea class="exercise-textarea" id="ex-textarea" placeholder="${ex.placeholder}" oninput="saveExText('${ex.key}', this.value)"></textarea>
+    <label class="exercise-check"><input type="checkbox" id="ex-check" onchange="saveExCheck('${ex.key}_done', this.checked)"><span>${ex.checkLabel}</span></label>`;
+  } else if (ex.type === 'context+check' || ex.type === 'ifthen') {
+    // Store examples temporarily for setCtx to access
+    window._ctxExamples = window._ctxExamples || {};
+    window._ctxExamples[ex.contextKey] = ex.examples;
+    html += `<div class="context-toggle">
+      <button class="ctx-btn active" id="ctx-work" onclick="setCtxFromStore('work','${ex.contextKey}')">Arbeit/Studium</button>
+      <button class="ctx-btn" id="ctx-home" onclick="setCtxFromStore('home','${ex.contextKey}')">Haushalt/Alltag</button>
+    </div>
+    <div class="ctx-example" id="ctx-example">${ex.examples.work}</div>`;
+    if (ex.type === 'context+check') {
+      html += `<textarea class="exercise-textarea" id="ex-textarea" placeholder="${ex.placeholder}" oninput="saveExText('${ex.key}', this.value)" style="margin-top:10px"></textarea>
+      <label class="exercise-check"><input type="checkbox" id="ex-check" onchange="saveExCheck('${ex.key}_done', this.checked)"><span>${ex.checkLabel}</span></label>`;
+    } else {
+      html += `<div style="display:flex;gap:8px;align-items:center;margin-top:10px"><span style="font-size:14px;font-weight:700;color:var(--green-dark);flex-shrink:0">Wenn …</span><input type="text" class="exercise-textarea" id="ex-if" placeholder="… (Situation)" style="min-height:unset;padding:10px;" oninput="saveExIf('${ex.key}',this)"></div>
+      <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><span style="font-size:14px;font-weight:700;color:var(--green-dark);flex-shrink:0">Dann …</span><input type="text" class="exercise-textarea" id="ex-then" placeholder="… (Handlung)" style="min-height:unset;padding:10px;" oninput="saveExThen('${ex.key}',this)"></div>`;
+    }
+  } else if (ex.type === 'twolists') {
+    html += `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px">
+      <div><div style="font-size:12px;font-weight:700;color:var(--green-dark);margin-bottom:6px">✅ Heute</div><textarea class="exercise-textarea" id="ex-today" placeholder="Eine Aufgabe pro Zeile …" style="min-height:100px" oninput="saveExToday('${ex.key}',this.value)"></textarea></div>
+      <div><div style="font-size:12px;font-weight:700;color:var(--text-muted);margin-bottom:6px">⏸ Nicht heute</div><textarea class="exercise-textarea" id="ex-later" placeholder="Eine Aufgabe pro Zeile …" style="min-height:100px" oninput="saveExLater('${ex.key}',this.value)"></textarea></div>
+    </div>`;
+  }
+  html += '</div>';
+  return html;
+}
+
+function loadExerciseData(step) {
+  const ex = step.exercise;
+  if (!ex) return;
+  if (ex.type === 'text' || ex.type === 'text+check') {
+    const ta = document.getElementById('ex-textarea');
+    if (ta) ta.value = ls(ex.key) || '';
+    if (ex.type === 'text+check') {
+      const cb = document.getElementById('ex-check');
+      if (cb) cb.checked = ls(ex.key + '_done') || false;
+    }
+  } else if (ex.type === 'context+check' || ex.type === 'ifthen') {
+    const ctx = ls(ex.contextKey) || 'work';
+    setCtx(ctx, ex.contextKey, JSON.stringify(ex.examples));
+    if (ex.type === 'context+check') {
+      const ta = document.getElementById('ex-textarea');
+      if (ta) ta.value = ls(ex.key) || '';
+      const cb = document.getElementById('ex-check');
+      if (cb) cb.checked = ls(ex.key + '_done') || false;
+    } else {
+      const d = ls(ex.key) || {};
+      const ei = document.getElementById('ex-if');
+      const et = document.getElementById('ex-then');
+      if (ei) ei.value = d.if || '';
+      if (et) et.value = d.then || '';
+    }
+  } else if (ex.type === 'twolists') {
+    const d = ls(ex.key) || {};
+    const etd = document.getElementById('ex-today');
+    const el = document.getElementById('ex-later');
+    if (etd) etd.value = d.today || '';
+    if (el) el.value = d.later || '';
+  }
+}
+
+function saveExText(key, val) { ls(key, val); }
+function saveExCheck(key, val) { ls(key, val); }
+function saveExIf(key, el) { const d = ls(key) || {}; d['if'] = el.value; ls(key, d); }
+function saveExThen(key, el) { const d = ls(key) || {}; d['then'] = el.value; ls(key, d); }
+function saveExToday(key, val) { const d = ls(key) || {}; d.today = val; ls(key, d); }
+function saveExLater(key, val) { const d = ls(key) || {}; d.later = val; ls(key, d); }
+
+function setCtxFromStore(ctx, ctxKey) {
+  const examples = (window._ctxExamples && window._ctxExamples[ctxKey]) || {};
+  const exEl = document.getElementById('ctx-example');
+  if (exEl) exEl.textContent = examples[ctx] || '';
+  ls(ctxKey, ctx);
+  document.querySelectorAll('.ctx-btn').forEach(b => b.classList.remove('active'));
+  const btn = document.getElementById('ctx-' + ctx);
+  if (btn) btn.classList.add('active');
+}
+
+function setCtx(ctx, ctxKey, examplesStr) {
+  ls(ctxKey, ctx);
+  try {
+    const examples = JSON.parse(examplesStr.replace(/&#39;/g, "'"));
+    const exEl = document.getElementById('ctx-example');
+    if (exEl) exEl.textContent = examples[ctx] || '';
+  } catch(e) {}
+  document.querySelectorAll('.ctx-btn').forEach(b => b.classList.remove('active'));
+  const btn = document.getElementById('ctx-' + ctx);
+  if (btn) btn.classList.add('active');
+}
+
+function nextStep() {
+  const mod = MODULES[currentModuleIndex];
+  const newProg = Math.max(ls('prog_' + mod.id) || 0, currentStepIndex + 1);
+  ls('prog_' + mod.id, newProg);
+  if (currentStepIndex >= mod.steps.length - 1) {
+    finishModule();
+  } else {
+    currentStepIndex++;
+    showStep();
+    document.getElementById('step-content').scrollTop = 0;
+    document.getElementById('step-view').scrollTop = 0;
+  }
+}
+
+function prevStep() {
+  if (currentStepIndex > 0) { currentStepIndex--; showStep(); }
+}
+
+function closeStep() {
+  document.getElementById('step-view').classList.remove('visible');
+  showTab('programm');
+}
+
+function finishModule() {
+  const mod = MODULES[currentModuleIndex];
+  ls('prog_' + mod.id, mod.steps.length);
+  const content = document.getElementById('step-content');
+  const stepNav = document.querySelector('.step-nav');
+  content.innerHTML = `<div class="celebrate">
+    <div class="big-icon"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>
+    <div style="display:none"></div>
+    <h2>Modul abgeschlossen!</h2>
+    <p>Du hast alle Schritte zu <b>${mod.title}</b> abgeschlossen.<br>Die Skills aus diesem Modul können helfen, Anlaufschwierigkeiten im Alltag zu reduzieren.</p>
+    <button class="btn-primary" style="margin-top:24px" onclick="closeStep()">Zurück zum Programm</button>
+  </div>`;
+  if (stepNav) stepNav.style.display = 'none';
+}
+
+// ===================== BRAIN DUMP =====================
+let braindumpSelectedItem = null;
+let braindumpItems = [];
+
+function braindumpAutosize(el) {
+  el.style.height = 'auto';
+  el.style.height = el.scrollHeight + 'px';
+}
+
+function braindumpSort() {
+  const text = document.getElementById('braindump-input').value.trim();
+  if (!text) return;
+  const raw = text.split('\n').map(s => s.trim()).filter(s => s.length > 2);
+  if (!raw.length) return;
+
+  const list = document.getElementById('braindump-items-list');
+  const sorted = document.getElementById('braindump-sorted');
+  const focusBtn = document.getElementById('braindump-focus-btn');
+  braindumpSelectedItem = null;
+  braindumpItems = raw;
+  focusBtn.style.display = 'none';
+
+  list.innerHTML = raw.map((item, i) => `
+    <div class="braindump-item" id="bditem-${i}" onclick="braindumpSelect(${i})">
+      <div class="braindump-item-dot"></div>
+      <div class="braindump-item-text">${item}</div>
+    </div>
+  `).join('');
+  sorted.style.display = '';
+}
+
+function braindumpSelect(idx) {
+  document.querySelectorAll('.braindump-item').forEach(el => el.classList.remove('selected'));
+  document.getElementById('bditem-' + idx).classList.add('selected');
+  braindumpSelectedItem = braindumpItems[idx];
+  document.getElementById('braindump-focus-btn').style.display = '';
+}
+
+function braindumpToFocus() {
+  if (!braindumpSelectedItem) return;
+  // Set in both focus inputs
+  const fi1 = document.getElementById('focus-input');
+  const fi2 = document.getElementById('focus-input-heute');
+  if (fi1) { fi1.value = braindumpSelectedItem; saveFocus(); }
+  if (fi2) { fi2.value = braindumpSelectedItem; syncFocus('heute'); }
+  // Visual feedback
+  const btn = document.getElementById('braindump-focus-btn');
+  btn.textContent = '✅ Übernommen!';
+  btn.style.background = '#16a34a';
+  setTimeout(() => { btn.textContent = '🎯 Als Fokus-Aufgabe übernehmen'; btn.style.background = ''; }, 2000);
+}
+
+function braindumpSave() {
+  const text = document.getElementById('braindump-input').value.trim();
+  if (!text) return;
+  const dumps = JSON.parse(ls('braindumps') || '[]');
+  dumps.unshift({ text, date: new Date().toLocaleString('de-DE', { day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' }) });
+  // Keep last 10
+  if (dumps.length > 10) dumps.length = 10;
+  ls('braindumps', JSON.stringify(dumps));
+  document.getElementById('braindump-input').value = '';
+  document.getElementById('braindump-input').style.height = '';
+  document.getElementById('braindump-sorted').style.display = 'none';
+  braindumpSelectedItem = null;
+  renderBraindumpHistory();
+  // Feedback
+  const btn = document.querySelector('.braindump-btn-save');
+  btn.textContent = '✅ Gespeichert';
+  setTimeout(() => { btn.textContent = '💾 Speichern'; }, 2000);
+}
+
+function braindumpDeleteEntry(idx) {
+  const dumps = JSON.parse(ls('braindumps') || '[]');
+  dumps.splice(idx, 1);
+  ls('braindumps', JSON.stringify(dumps));
+  renderBraindumpHistory();
+}
+
+function renderBraindumpHistory() {
+  const container = document.getElementById('braindump-history');
+  if (!container) return;
+  const dumps = JSON.parse(ls('braindumps') || '[]');
+  if (!dumps.length) { container.innerHTML = ''; return; }
+  container.innerHTML = '<div class="section-title" style="margin-top:12px;margin-bottom:6px">Gespeicherte Dumps</div>' +
+    dumps.map((d, i) => `
+      <div class="braindump-history-entry">
+        <button class="braindump-history-del" onclick="braindumpDeleteEntry(${i})" title="Löschen">✕</button>
+        <div class="braindump-history-date">${d.date}</div>
+        <div class="braindump-history-text">${d.text}</div>
+      </div>
+    `).join('');
+}
+
+// ===================== DIALOG =====================
+const DIALOG_TREE = {
+  start: {
+    coach: 'Hey! Wie läuft deine Woche bisher so?',
+    options: [
+      { text: '😊 Ganz gut, ich komme voran', next: 'gut' },
+      { text: '😐 Gemischt – mal so, mal so', next: 'gemischt' },
+      { text: '😔 Eher schwierig gerade', next: 'schwierig' }
+    ]
+  },
+  gut: {
+    coach: 'Schön! Was hat dir diese Woche am besten geholfen?',
+    options: [
+      { text: '📋 Ich habe mich gut organisiert', next: 'gut_org' },
+      { text: '🎯 Ich konnte mich gut fokussieren', next: 'gut_fokus' },
+      { text: '💛 Ich bin gut mit mir umgegangen', next: 'gut_selbst' }
+    ]
+  },
+  gut_org: {
+    coach: 'Super – Organisation ist bei ADHS oft die größte Hürde. Was hat konkret geholfen?',
+    options: [
+      { text: 'Ich habe Aufgaben in kleine Schritte geteilt', next: 'tip_kleineSchritte' },
+      { text: 'Ich hatte feste Zeiten für wichtige Aufgaben', next: 'tip_zeitblock' },
+      { text: 'Ich weiß es gar nicht genau', next: 'tip_reflect' }
+    ]
+  },
+  gut_fokus: {
+    coach: 'Fokus halten ist bei ADHS eine echte Leistung. Hast du Ablenkungen aktiv reduziert?',
+    options: [
+      { text: 'Ja, Handy weggelegt und Tabs geschlossen', next: 'tip_ablenkung' },
+      { text: 'Mit Timer-Blöcken gearbeitet', next: 'tip_pomodoro' },
+      { text: 'Nicht wirklich, es hat sich einfach gefügt', next: 'tip_hyperfokus' }
+    ]
+  },
+  gut_selbst: {
+    coach: 'Das ist wertvoll! Selbstmitgefühl ist eine der wichtigsten Skills bei ADHS. Was hat geholfen?',
+    options: [
+      { text: 'Ich habe mich weniger für Fehler kritisiert', next: 'tip_selbstkritik' },
+      { text: 'Ich habe Fortschritte aktiv wahrgenommen', next: 'tip_fortschritt' },
+      { text: 'Ich hatte einfach einen guten Tag', next: 'tip_guttag' }
+    ]
+  },
+  gemischt: {
+    coach: 'Das kenne ich – bei ADHS kann die Woche sehr ungleichmäßig verlaufen. Was war heute besonders schwierig?',
+    options: [
+      { text: '📂 Aufgaben anfangen / nicht aufschieben', next: 'schwer_aufschieben' },
+      { text: '⏱️ Zeit im Blick behalten', next: 'schwer_zeit' },
+      { text: '💢 Emotionen & Reizbarkeit', next: 'schwer_emotion' },
+      { text: '🤝 Mit anderen Menschen', next: 'schwer_sozial' }
+    ]
+  },
+  schwierig: {
+    coach: 'Danke, dass du das teilst. Schwierige Wochen gehören dazu – du bist nicht gescheitert. Was drückt gerade am meisten?',
+    options: [
+      { text: 'Ich komme mit nichts voran', next: 'schwer_aufschieben' },
+      { text: 'Ich fühle mich überfordert und chaotisch', next: 'schwer_chaos' },
+      { text: 'Ich bin erschöpft und gereizt', next: 'schwer_emotion' },
+      { text: 'Ich zweifle gerade stark an mir', next: 'schwer_selbst' }
+    ]
+  },
+  schwer_aufschieben: {
+    coach: 'Aufschieben fühlt sich oft wie Versagen an – ist es aber nicht. Darf ich fragen: Was ist die eine Aufgabe, die du am meisten vermeidest?',
+    options: [
+      { text: 'Eine konkrete Arbeits-/Studiumsaufgabe', next: 'tip_5min' },
+      { text: 'Etwas Administratives (Behörden, Mails)', next: 'tip_5min' },
+      { text: 'Ich weiß es, traue mich aber nicht anzufangen', next: 'tip_startpunkt' }
+    ]
+  },
+  schwer_zeit: {
+    coach: 'Zeitblindheit ist ein echtes ADHS-Symptom – dein Gehirn unterschätzt Zeit fast automatisch.',
+    options: [
+      { text: 'Ich merke immer zu spät, wie viel Zeit vergangen ist', next: 'tip_timer' },
+      { text: 'Ich plane zu viel und schaffe es dann nicht', next: 'tip_puffer' }
+    ]
+  },
+  schwer_emotion: {
+    coach: 'Emotionale Dysregulation ist eines der am meisten unterschätzten ADHS-Symptome. Was ist gerade im Vordergrund?',
+    options: [
+      { text: 'Ich reagiere schnell gereizt oder wütend', next: 'tip_pause' },
+      { text: 'Ich bin frustriert und entmutigt', next: 'tip_selbstmitgefuehl' },
+      { text: 'Ich fühle mich innerlich unruhig', next: 'tip_pmr' }
+    ]
+  },
+  schwer_chaos: {
+    coach: 'Chaos im Kopf und Alltag ist typisch bei ADHS – gerade wenn mehrere Dinge gleichzeitig laufen.',
+    options: [
+      { text: 'Zu viele offene Baustellen gleichzeitig', next: 'tip_eineSache' },
+      { text: 'Kein roter Faden mehr im Tag', next: 'tip_struktur' }
+    ]
+  },
+  schwer_selbst: {
+    coach: 'Diese Zweifel kenne ich – ein Leben mit ADHS hinterlässt oft viele Narben im Selbstbild. Das ist real und wichtig.',
+    options: [
+      { text: 'Ich fühle mich wie ein dauerhafter Versager', next: 'tip_selbstkritik' },
+      { text: 'Andere scheinen das alles mühelos zu schaffen', next: 'tip_vergleich' }
+    ]
+  },
+
+  // TIPS (Endknoten)
+  tip_kleineSchritte: { coach: null, tip: { label: '💡 Skill: Micro-Tasking', text: 'Teile jede Aufgabe in den allerersten, kleinsten Schritt auf – z.B. „Dokument öffnen". Nur dieser Schritt zählt. Im Modul 1 findest du dazu den 5-Minuten-Start.' }, options: [] },
+  tip_zeitblock: { coach: null, tip: { label: '💡 Skill: Zeitblöcke', text: 'Feste Zeitfenster für wichtige Aufgaben (z.B. 9–10 Uhr = Schreiben) reduzieren Entscheidungsaufwand. Im Modul 3 findest du den Tagesplan-Builder.' }, options: [] },
+  tip_reflect: { coach: null, tip: { label: '💡 Reflexion', text: 'Manchmal hilft Glück oder äußere Struktur – und das ist vollkommen okay. Versuche morgen bewusst zu beobachten, was dir hilft.' }, options: [] },
+  tip_ablenkung: { coach: null, tip: { label: '💡 Skill: Reizreduktion', text: 'Handy weg, Tabs schließen, Kopfhörer auf – du hast intuitiv das Richtige gemacht. Die Atemübung auf der Startseite kann helfen, vor dem Start kurz anzukommen.' }, options: [] },
+  tip_pomodoro: { coach: null, tip: { label: '💡 Skill: Pomodoro', text: '25 Min Fokus + 5 Min Pause – eine der am besten belegten Methoden bei ADHS. Im Heute-Screen kannst du den Timer direkt starten.' }, options: [] },
+  tip_hyperfokus: { coach: null, tip: { label: '💡 Hyperfokus nutzen', text: 'Manchmal trägt uns ein Thema – das ist Hyperfokus. Gut, wenn er das Richtige trifft. Beim nächsten Mal: bewusst nutzen und mit einem Timer begrenzen.' }, options: [] },
+  tip_selbstkritik: { coach: null, tip: { label: '💡 Skill: Selbstmitgefühl', text: 'Wenn der innere Kritiker laut wird: „Was würde ich einem guten Freund sagen?" – und dann dir selbst dasselbe sagen. Modul 6 bietet dazu mehr.' }, options: [] },
+  tip_fortschritt: { coach: null, tip: { label: '💡 Skill: Fortschritt sehen', text: 'Kleine Erfolge bewusst wahrnehmen ist bei ADHS besonders wichtig, weil das Gehirn sie sonst übersieht. 3 positive Dinge abends notieren – im Notizen-Tab.' }, options: [] },
+  tip_guttag: { coach: null, tip: { label: '💡 Gute Tage analysieren', text: 'Überlege heute Abend: Was war anders? Schlaf, Struktur, soziale Unterstützung? Diese Bedingungen kannst du bewusst öfter herstellen.' }, options: [] },
+  tip_5min: { coach: null, tip: { label: '💡 Skill: 5-Minuten-Start', text: 'Sage dir: „Ich mache das nur 5 Minuten." Kein Ziel, kein Ergebnis nötig – nur anfangen. Nach 5 Minuten darfst du aufhören. Meistens machst du weiter.' }, options: [] },
+  tip_startpunkt: { coach: null, tip: { label: '💡 Skill: Konkreter Startpunkt', text: 'Schreibe auf: „Der allererste körperliche Schritt ist ___." Je konkreter, desto besser. Nicht „Bericht schreiben", sondern „Word öffnen und ersten Satz tippen".' }, options: [] },
+  tip_timer: { coach: null, tip: { label: '💡 Skill: Externer Timer', text: 'Stelle dir alle 30 Minuten einen Alarm – nicht zum Aufhören, sondern zum Überprüfen: „Wo bin ich gerade?" Das trainiert das Zeitgefühl aktiv.' }, options: [] },
+  tip_puffer: { coach: null, tip: { label: '💡 Skill: Pufferzeit', text: 'Plane alles mit dem Faktor 1,5 – wenn du denkst, es dauert 30 Min, plane 45. Und baue 1 leeren Slot pro Tag ein, nur für das Unerwartete.' }, options: [] },
+  tip_pause: { coach: null, tip: { label: '💡 Skill: Pause-Taste', text: 'Wenn Reizbarkeit aufkommt: 3 tiefe Atemzüge, kurz den Raum verlassen oder 30 Sekunden nichts sagen. Das unterbricht den Impuls bevor er zur Reaktion wird.' }, options: [] },
+  tip_selbstmitgefuehl: { coach: null, tip: { label: '💡 Skill: Selbstmitgefühl', text: 'Frustration bei ADHS ist berechtigt – du arbeitest oft doppelt so hart für halb so viel. Anerkenne das. Die PMR-Übung im Heute-Screen kann helfen, sich zu erden.' }, options: [] },
+  tip_pmr: { coach: null, tip: { label: '💡 Tool: PMR & Atemübung', text: 'Innere Unruhe lässt sich am besten körperlich regulieren. Probiere jetzt die PMR-Übung im Heute-Screen oder das Atem-Widget auf der Startseite.' }, options: [] },
+  tip_eineSache: { coach: null, tip: { label: '💡 Skill: Eine Sache', text: 'Schließe alle offenen Tabs im Kopf: Schreibe alles auf, was gerade offen ist – dann wähle eine Sache für heute. Nur eine. Die anderen dürfen warten.' }, options: [] },
+  tip_struktur: { coach: null, tip: { label: '💡 Skill: Tagesanker', text: 'Wähle 2–3 feste Anker im Tag (Aufstehen, Mittagessen, Feierabend) und verknüpfe je eine kleine Routine damit. Das gibt Struktur ohne Starrheit.' }, options: [] },
+  tip_vergleich: { coach: null, tip: { label: '💡 Perspektive', text: 'Andere sehen nur das Ergebnis, nicht den Aufwand dahinter. Du trägst eine neurologische Besonderheit – und machst trotzdem weiter. Das verdient Respekt, kein Vergleich.' }, options: [] },
+};
+
+let dialogHistory = [];
+let dialogNode = 'start';
+
+function dialogInit() {
+  const saved = ls('dialog_state');
+  dialogHistory = [];
+  dialogNode = 'start';
+  if (saved) {
+    try {
+      const s = JSON.parse(saved);
+      dialogHistory = s.history || [];
+      dialogNode = s.node || 'start';
+    } catch(e) {}
+  }
+  renderDialog();
+}
+
+function renderDialog() {
+  const chat = document.getElementById('dialog-chat');
+  const opts = document.getElementById('dialog-options');
+  const restartWrap = document.getElementById('dialog-restart-wrap');
+  if (!chat || !opts) return;
+
+  chat.innerHTML = dialogHistory.map(msg => {
+    if (msg.type === 'coach') return `<div class="dialog-bubble coach">${msg.text}</div>`;
+    if (msg.type === 'user') return `<div class="dialog-bubble user">${msg.text}</div>`;
+    if (msg.type === 'tip') return `<div class="dialog-bubble tip"><div class="tip-label">${msg.label}</div>${msg.text}</div>`;
+    return '';
+  }).join('');
+
+  const node = DIALOG_TREE[dialogNode];
+  if (!node) { opts.innerHTML = ''; return; }
+
+  // Add current coach message if not yet in history
+  const isEnd = !node.options || node.options.length === 0;
+
+  if (dialogHistory.length === 0) {
+    // Fresh start - show first coach message
+    chat.innerHTML = `<div class="dialog-bubble coach">${DIALOG_TREE.start.coach}</div>`;
+  }
+
+  if (isEnd) {
+    opts.innerHTML = '';
+    if (restartWrap) restartWrap.style.display = '';
+  } else {
+    if (restartWrap) restartWrap.style.display = 'none';
+    opts.innerHTML = node.options.map((o,i) =>
+      `<button class="dialog-opt-btn" onclick="dialogChoose(${i})">${o.text}</button>`
+    ).join('');
+  }
+
+  // scroll to bottom
+  setTimeout(() => { chat.scrollTop = chat.scrollHeight; }, 50);
+}
+
+function dialogChoose(idx) {
+  const node = DIALOG_TREE[dialogNode];
+  if (!node || !node.options[idx]) return;
+  const choice = node.options[idx];
+
+  // Add coach message to history if first step
+  if (dialogHistory.length === 0) {
+    dialogHistory.push({ type: 'coach', text: DIALOG_TREE.start.coach });
+  }
+  dialogHistory.push({ type: 'user', text: choice.text });
+
+  const nextNode = DIALOG_TREE[choice.next];
+  if (nextNode) {
+    if (nextNode.tip) {
+      dialogHistory.push({ type: 'tip', label: nextNode.tip.label, text: nextNode.tip.text });
+    } else if (nextNode.coach) {
+      dialogHistory.push({ type: 'coach', text: nextNode.coach });
+    }
+  }
+  dialogNode = choice.next;
+  ls('dialog_state', JSON.stringify({ history: dialogHistory, node: dialogNode }));
+  renderDialog();
+}
+
+function dialogRestart() {
+  dialogHistory = [];
+  dialogNode = 'start';
+  ls('dialog_state', null);
+  renderDialog();
+}
+
+// ===================== ERINNERUNGEN =====================
+const REMINDER_KEYS = ['morning','evening','pmr','atem','modul'];
+const REMINDER_LABELS = {
+  morning: '🌅 FocusFlow – Morgen-Check-in',
+  evening: '🌙 FocusFlow – Abend-Reflexion',
+  pmr:     '🧘 FocusFlow – PMR-Entspannung',
+  atem:    '🌬️ FocusFlow – Atemübung',
+  modul:   '📚 FocusFlow – Modul öffnen'
+};
+const REMINDER_BODIES = {
+  morning: 'Starte deinen Tag mit einem kurzen Check-in und setze deinen Fokus.',
+  evening: 'Wie war dein Tag? Nimm dir 2 Minuten für deinen Abend-Check-in.',
+  pmr:     'Zeit für Progressive Muskelrelaxation – 10 Minuten für mehr Ruhe.',
+  atem:    'Eine kurze Atemübung hilft dir, den Stress des Tages loszulassen.',
+  modul:   'Du hast dein Programm schon eine Weile nicht geöffnet – kurz reinschauen?'
+};
+let reminderTimers = {};
+
+function saveReminder(key) {
+  const enabled = document.getElementById('rc-' + key)?.checked || false;
+  const time = document.getElementById('rt-' + key)?.value || '08:00';
+  ls('reminder_' + key, JSON.stringify({ enabled, time }));
+  scheduleReminder(key, enabled, time);
+}
+
+function scheduleReminder(key, enabled, time) {
+  if (reminderTimers[key]) clearTimeout(reminderTimers[key]);
+  if (!enabled) return;
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  const [h, m] = time.split(':').map(Number);
+  const now = new Date();
+  const target = new Date();
+  target.setHours(h, m, 0, 0);
+  if (target <= now) target.setDate(target.getDate() + 1);
+  const delay = target - now;
+  reminderTimers[key] = setTimeout(() => {
+    try { new Notification(REMINDER_LABELS[key], { body: REMINDER_BODIES[key] }); } catch(e) {}
+    setTimeout(() => scheduleReminder(key, enabled, time), 2000);
+  }, delay);
+}
+
+function loadReminders() {
+  updatePermissionUI();
+  REMINDER_KEYS.forEach(key => {
+    const raw = ls('reminder_' + key);
+    if (!raw) return;
+    try {
+      const { enabled, time } = JSON.parse(raw);
+      const cb = document.getElementById('rc-' + key);
+      const ti = document.getElementById('rt-' + key);
+      if (cb) cb.checked = enabled;
+      if (ti) ti.value = time;
+      scheduleReminder(key, enabled, time);
+    } catch(e) {}
+  });
+}
+
+function requestNotifPermission() {
+  if (!('Notification' in window)) {
+    const t = document.getElementById('reminder-perm-text');
+    if (t) t.textContent = 'Benachrichtigungen werden von diesem Browser nicht unterstützt.';
+    return;
+  }
+  Notification.requestPermission().then(() => { updatePermissionUI(); loadReminders(); });
+}
+
+function updatePermissionUI() {
+  if (!('Notification' in window)) return;
+  const perm = Notification.permission;
+  const txt = document.getElementById('reminder-perm-text');
+  const btn = document.getElementById('reminder-perm-btn');
+  if (!txt || !btn) return;
+  if (perm === 'granted') {
+    txt.textContent = '✅ Benachrichtigungen sind aktiv.';
+    btn.style.display = 'none';
+  } else if (perm === 'denied') {
+    txt.textContent = '❌ Blockiert – bitte in den Browser-Einstellungen erlauben.';
+    btn.style.display = 'none';
+  } else {
+    txt.textContent = 'Benachrichtigungen noch nicht aktiviert.';
+    btn.style.display = '';
+  }
+}
+
+function checkInAppReminders() {
+  const banner = document.getElementById('inapp-reminder-banner');
+  if (!banner) return;
+  const now = new Date();
+  const msgs = [];
+  const lastCheckin = ls('last_checkin_date');
+  if (lastCheckin && lastCheckin !== now.toDateString()) {
+    msgs.push('👋 Du hast heute noch keinen Check-in gemacht.');
+  }
+  const lastModul = ls('last_modul_open');
+  if (lastModul) {
+    const diff = (now - new Date(lastModul)) / (1000 * 60 * 60 * 24);
+    if (diff >= 2) msgs.push('📚 Du hast das Programm ' + Math.floor(diff) + ' Tage nicht geöffnet.');
+  }
+  if (msgs.length) {
+    banner.innerHTML = msgs.map(m => `<div class="inapp-banner-msg">${m}</div>`).join('');
+    banner.style.display = '';
+  } else {
+    banner.style.display = 'none';
+  }
+}
+
+// ===================== PMR =====================
+const PMR_STEPS = [
+  { icon: '🤲', name: 'Hände & Unterarme', instr: 'Balle beide Fäuste fest – spüre die Spannung in Händen und Unterarmen.', tenseSec: 7, relaxSec: 30 },
+  { icon: '💪', name: 'Oberarme', instr: 'Drücke beide Ellbogen gegen den Körper und spanne die Oberarme an.', tenseSec: 7, relaxSec: 30 },
+  { icon: '😬', name: 'Gesicht', instr: 'Kniff die Augen zu, runzle die Stirn und biss die Zähne zusammen.', tenseSec: 7, relaxSec: 30 },
+  { icon: '🦒', name: 'Hals & Nacken', instr: 'Drücke den Kopf leicht nach hinten gegen eine imaginäre Wand – Nacken anspannen.', tenseSec: 7, relaxSec: 30 },
+  { icon: '🫁', name: 'Brust & Schultern', instr: 'Ziehe die Schultern zu den Ohren und atme tief ein – halte die Spannung.', tenseSec: 7, relaxSec: 30 },
+  { icon: '🌀', name: 'Bauch', instr: 'Ziehe den Bauch fest ein, als ob du einen Schlag abwehren müsstest.', tenseSec: 7, relaxSec: 30 },
+  { icon: '🦵', name: 'Oberschenkel & Gesäß', instr: 'Presse die Beine zusammen und spanne Oberschenkel und Gesäß gleichzeitig an.', tenseSec: 7, relaxSec: 30 },
+  { icon: '🦶', name: 'Waden & Füße', instr: 'Ziehe die Zehen nach oben Richtung Schienbein – spüre die Spannung in Waden und Füßen.', tenseSec: 7, relaxSec: 30 },
+];
+const PMR_CIRC = 213.6;
+let pmrRunning = false;
+let pmrStepIdx = 0;
+let pmrPhase = 'tense'; // 'tense' | 'relax'
+let pmrSecond = 0;
+let pmrInterval = null;
+
+function togglePMR() {
+  if (pmrRunning) { pmrStop(); return; }
+  document.getElementById('pmr-body').style.display = '';
+  document.getElementById('pmr-done').style.display = 'none';
+  document.getElementById('pmr-toggle-btn').textContent = '⏹ Stopp';
+  pmrRunning = true;
+  pmrStepIdx = 0; pmrPhase = 'tense'; pmrSecond = 0;
+  pmrRenderStep();
+  pmrInterval = setInterval(pmrTick, 1000);
+}
+
+function pmrTick() {
+  if (!pmrRunning) return;
+  const step = PMR_STEPS[pmrStepIdx];
+  const totalSec = pmrPhase === 'tense' ? step.tenseSec : step.relaxSec;
+  pmrSecond++;
+  const remaining = totalSec - pmrSecond;
+  const pct = pmrSecond / totalSec;
+
+  document.getElementById('pmr-timer-sec').textContent = remaining >= 0 ? remaining : 0;
+  const col = pmrPhase === 'tense' ? '#f59e0b' : 'var(--green)';
+  const ring = document.getElementById('pmr-ring-fg');
+  ring.style.stroke = col;
+  ring.style.strokeDashoffset = PMR_CIRC * (1 - Math.min(pct, 1));
+
+  if (pmrSecond >= totalSec) {
+    pmrSecond = 0;
+    if (pmrPhase === 'tense') {
+      pmrPhase = 'relax';
+      pmrRenderPhase();
+    } else {
+      pmrStepIdx++;
+      if (pmrStepIdx >= PMR_STEPS.length) { pmrFinish(); return; }
+      pmrPhase = 'tense';
+      pmrRenderStep();
+    }
+  }
+}
+
+function pmrRenderStep() {
+  const step = PMR_STEPS[pmrStepIdx];
+  document.getElementById('pmr-phase-icon').textContent = step.icon;
+  document.getElementById('pmr-phase-name').textContent = step.name;
+  document.getElementById('pmr-phase-instr').textContent = step.instr;
+  document.getElementById('pmr-step-count').textContent = (pmrStepIdx + 1) + ' / ' + PMR_STEPS.length;
+  document.getElementById('pmr-progress-fill').style.width = (pmrStepIdx / PMR_STEPS.length * 100) + '%';
+  pmrRenderPhase();
+}
+
+function pmrRenderPhase() {
+  const step = PMR_STEPS[pmrStepIdx];
+  const isT = pmrPhase === 'tense';
+  document.getElementById('pmr-timer-label').textContent = isT ? 'Anspannen' : 'Loslassen';
+  document.getElementById('pmr-timer-sec').textContent = isT ? step.tenseSec : step.relaxSec;
+  document.getElementById('pmr-ring-fg').style.strokeDashoffset = PMR_CIRC;
+  document.getElementById('pmr-ring-fg').style.stroke = isT ? '#f59e0b' : 'var(--green)';
+}
+
+function pmrSkip() {
+  if (!pmrRunning) return;
+  pmrSecond = 0;
+  const step = PMR_STEPS[pmrStepIdx];
+  const totalSec = pmrPhase === 'tense' ? step.tenseSec : step.relaxSec;
+  // simulate end of phase
+  if (pmrPhase === 'tense') { pmrPhase = 'relax'; pmrRenderPhase(); }
+  else {
+    pmrStepIdx++;
+    if (pmrStepIdx >= PMR_STEPS.length) { pmrFinish(); return; }
+    pmrPhase = 'tense'; pmrRenderStep();
+  }
+}
+
+function pmrStop() {
+  pmrRunning = false;
+  clearInterval(pmrInterval);
+  document.getElementById('pmr-body').style.display = 'none';
+  document.getElementById('pmr-done').style.display = 'none';
+  document.getElementById('pmr-toggle-btn').textContent = '▶ Starten';
+}
+
+function pmrFinish() {
+  pmrRunning = false;
+  clearInterval(pmrInterval);
+  ls('pmr_last_date', new Date().toISOString().slice(0, 10));
+  renderHomeProgress();
+  document.getElementById('pmr-body').style.display = 'none';
+  document.getElementById('pmr-done').style.display = '';
+  document.getElementById('pmr-toggle-btn').textContent = '▶ Starten';
+  document.getElementById('pmr-progress-fill').style.width = '100%';
+}
+
+function pmrRestart() {
+  document.getElementById('pmr-done').style.display = 'none';
+  togglePMR();
+}
+
+// ===================== ATEM WIDGET =====================
+const ATEM_MODES = {
+  box: { label: 'Box Breathing', phases: [
+    {name:'Einatmen', dur:4}, {name:'Halten', dur:4},
+    {name:'Ausatmen', dur:4}, {name:'Halten', dur:4}
+  ]},
+  '478': { label: '4-7-8 Atmung', phases: [
+    {name:'Einatmen', dur:4}, {name:'Halten', dur:7},
+    {name:'Ausatmen', dur:8}
+  ]}
+};
+let atemMode = 'box';
+let atemRunning = false;
+let atemTimeout = null;
+let atemPhaseIdx = 0;
+let atemSecond = 0;
+let atemCycles = 0;
+const CIRC = 326.7;
+
+function setAtemMode(mode) {
+  if (atemRunning) stopAtem();
+  atemMode = mode;
+  document.querySelectorAll('.atem-mode-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('atem-btn-' + mode).classList.add('active');
+  document.getElementById('atem-label').textContent = ATEM_MODES[mode].label;
+  resetAtemUI();
+}
+
+function resetAtemUI() {
+  document.getElementById('atem-phase').textContent = 'Bereit';
+  document.getElementById('atem-count').textContent = '–';
+  document.getElementById('atem-ring-progress').style.strokeDashoffset = CIRC;
+  document.getElementById('atem-ring-progress').style.stroke = 'var(--green)';
+  document.getElementById('atem-start-btn').textContent = '▶ Start';
+  atemPhaseIdx = 0; atemSecond = 0;
+}
+
+function toggleAtem() {
+  if (atemRunning) stopAtem(); else startAtem();
+}
+
+function startAtem() {
+  atemRunning = true;
+  document.getElementById('atem-start-btn').textContent = '⏹ Stop';
+  runAtemTick();
+}
+
+function stopAtem() {
+  atemRunning = false;
+  clearTimeout(atemTimeout);
+  ls('atem_last_date', new Date().toISOString().slice(0, 10));
+  renderHomeProgress();
+  resetAtemUI();
+  document.getElementById('atem-cycles').textContent = atemCycles + ' Runde' + (atemCycles === 1 ? '' : 'n');
+}
+
+function runAtemTick() {
+  if (!atemRunning) return;
+  const phases = ATEM_MODES[atemMode].phases;
+  const phase = phases[atemPhaseIdx];
+  const remaining = phase.dur - atemSecond;
+
+  // color: einatmen=green, halten=orange, ausatmen=blue
+  const colors = {Einatmen:'var(--green)', Halten:'#f59e0b', Ausatmen:'#3b82f6'};
+  const col = colors[phase.name] || 'var(--green)';
+  document.getElementById('atem-ring-progress').style.stroke = col;
+  document.getElementById('atem-phase').textContent = phase.name;
+  document.getElementById('atem-count').textContent = remaining;
+
+  // progress: fill up during hold, fill during inhale, empty during exhale
+  let pct;
+  if (phase.name === 'Ausatmen') {
+    pct = 1 - (atemSecond / phase.dur);
+  } else {
+    pct = atemSecond / phase.dur;
+  }
+  document.getElementById('atem-ring-progress').style.strokeDashoffset = CIRC * (1 - pct);
+
+  atemSecond++;
+  if (atemSecond > phase.dur) {
+    atemSecond = 0;
+    atemPhaseIdx++;
+    if (atemPhaseIdx >= phases.length) {
+      atemPhaseIdx = 0;
+      atemCycles++;
+      document.getElementById('atem-cycles').textContent = atemCycles + ' Runde' + (atemCycles === 1 ? '' : 'n');
+    }
+  }
+  atemTimeout = setTimeout(runAtemTick, 1000);
+}
+
+// ===================== WISSEN =====================
+const WISSEN_ITEMS = [
+  {
+    id: 'w0', icon: 'ℹ️', title: 'Was ist ADHS?',
+    sub: 'Grundlagen & Selbstverständnis', tag: 'Start',
+    body: `<p>ADHS ist eine <b>neurobiologische Besonderheit</b> der Aufmerksamkeitsregulation – kein Willensproblem und keine Charakterschwäche. Typische Bereiche sind Aufmerksamkeit, Impulsivität und Aktivitätsniveau.</p>
+      <ul>
+        <li>Im Erwachsenenalter zeigt sich ADHS oft als Verzetteln, Aufschieben, chaotischer Alltag und emotionale Überreaktionen.</li>
+        <li>Viele Betroffene erleben innere Getriebenheit und Schwierigkeiten, Wichtiges von Unwichtigem zu trennen.</li>
+        <li>ADHS hat eine starke genetische Komponente und ist gut behandelbar – z.B. durch Psychoedukation, CBT und ggf. Medikation.</li>
+      </ul>
+      <div class="wissen-callout"><b>Therapie-Fokus:</b> Verstehen, <i>wieso</i> dein Gehirn so arbeitet, reduziert Selbstvorwürfe und schafft die Basis für alle weiteren Skills.</div>
+      <p><b>Für die nächste Sitzung:</b> Notiere 1–2 Situationen, in denen ADHS diese Woche besonders spürbar war.</p>`
+  },
+  {
+    id: 'w1', icon: '📂', title: 'Modul 1: Organisation & Aufschieben',
+    sub: 'Warum Starten so schwer ist', tag: 'Modul 1',
+    body: `<p>Bei ADHS ist Aufschieben selten Faulheit, sondern ein Problem der <b>Selbststeuerung</b>: Das Gehirn bevorzugt kurzfristige Erleichterung gegenüber langfristigen Zielen.</p>
+      <ul>
+        <li>Unklare oder zu große Aufgaben führen zu Überforderung – das Gehirn weicht automatisch auf leichtere Reize aus.</li>
+        <li>Planen und Priorisieren kosten mehr Energie; To-do-Listen bleiben halbfertig, Termine rutschen weg.</li>
+        <li>Spontane Reize (Nachrichten, neue Ideen) ziehen die Aufmerksamkeit vom eigentlich Wichtigen weg.</li>
+      </ul>
+      <div class="wissen-callout"><b>Therapie-Fokus:</b> Aufgaben so umbauen, dass sie leichter anzufangen sind: kleine Schritte, klare Startpunkte, feste Zeitfenster, weniger Ablenkung.</div>
+      <p><b>Mini-Übung:</b> Wähle eine Aufgabe, die du aufschiebst. Schreibe den allerersten Schritt auf (z.B. „Dokument öffnen") und setze ihn im Modul 1 mit Timer um.</p>`
+  },
+  {
+    id: 'w2', icon: '🎯', title: 'Modul 2: Fokus & Ablenkbarkeit',
+    sub: 'Aufmerksamkeit lenken statt verlieren', tag: 'Modul 2',
+    body: `<p>ADHS bedeutet nicht, dass du <i>nie</i> konzentriert bist – sondern dass die <b>Steuerung</b> der Aufmerksamkeit schwieriger ist. Interessantes zieht dich stark an, Routinen verlieren schnell ihre Spannung.</p>
+      <ul>
+        <li>Reizüberflutung (Handy, Tabs, Geräusche, eigene Gedanken) macht es schwer, bei einer Aufgabe zu bleiben.</li>
+        <li>Hyperfokus bei spannenden Themen kann produktiv sein – zieht aber oft Energie von wichtigen Aufgaben ab.</li>
+        <li>Routineaufgaben fallen schwer, wenn sie kaum unmittelbare Belohnung bieten.</li>
+      </ul>
+      <div class="wissen-callout"><b>Therapie-Fokus:</b> Reize bewusst reduzieren und in kurzen, klar abgegrenzten Fokus-Blöcken arbeiten (Pomodoro, Start-Ritus, Gedanken-Parkplatz).</div>
+      <p><b>Mini-Übung:</b> Starte heute einen 25-Minuten-Fokus-Block im Modul „Heute". Räume vorher eine Ablenkquelle weg (z.B. Handy umdrehen).</p>`
+  },
+  {
+    id: 'w3', icon: '⏱️', title: 'Modul 3: Zeitmanagement',
+    sub: 'Warum Zeit sich anders anfühlt', tag: 'Modul 3',
+    body: `<p>Menschen mit ADHS erleben Zeit oft weniger als kontinuierlichen Fluss, sondern als „jetzt" und „nicht jetzt" – das macht Deadlines und Planung besonders schwierig.</p>
+      <ul>
+        <li>Zeitblindheit: Wie lange etwas dauert, wird systematisch unterschätzt – Aufgaben dauern „immer länger als gedacht".</li>
+        <li>Übergänge von einer Aufgabe zur nächsten kosten extra Energie und Zeit.</li>
+        <li>Puffer und Zwischenzeiten werden kaum wahrgenommen, bis es zu spät ist.</li>
+      </ul>
+      <div class="wissen-callout"><b>Therapie-Fokus:</b> Externale Zeitgeber (Timer, Alarme, sichtbare Uhren) kompensieren das gestörte Zeitgefühl. Pufferzeiten explizit einplanen.</div>
+      <p><b>Mini-Übung:</b> Schätze für eine Aufgabe, wie lange sie dauert. Stelle den Timer im Modul „Heute" und vergleiche danach Schätzung und Realität.</p>`
+  },
+  {
+    id: 'w4', icon: '💢', title: 'Modul 4: Emotionen & Impulsivität',
+    sub: 'Wenn Gefühle schneller sind als Gedanken', tag: 'Modul 4',
+    body: `<p>Emotionale Dysregulation ist ein zentrales, aber oft unterschätztes ADHS-Merkmal: Gefühle entstehen schnell, intensiv und sind schwerer steuerbar als bei Menschen ohne ADHS.</p>
+      <ul>
+        <li>Typisch: Schnelle Reizbarkeit, niedrige Frustrationsschwelle, starke Reaktionen auf Kritik.</li>
+        <li>Gefühle können Handlungen triggern, bevor der „denkende" Teil des Gehirns einschaltet (Impulsivität).</li>
+        <li>Nach der Reaktion folgt oft Scham oder Reue – ein typischer Kreislauf bei ADHS.</li>
+      </ul>
+      <div class="wissen-callout"><b>Therapie-Fokus:</b> Frühe Signale erkennen (Körper, Gedanken), kurze Pause einbauen (Atmen, Raum verlassen), dann bewusst reagieren statt impulsiv handeln.</div>
+      <p><b>Mini-Übung:</b> Beschreibe im Modul 4 eine Situation, in der du impulsiv reagiert hast. Was wäre eine alternative Reaktion gewesen?</p>`
+  },
+  {
+    id: 'w5', icon: '🤝', title: 'Modul 5: Soziale Themen',
+    sub: 'ADHS in Beziehungen und Gesprächen', tag: 'Modul 5',
+    body: `<p>ADHS beeinflusst soziale Interaktionen auf vielen Ebenen: Zuhören, Unterbrechen, Unzuverlässigkeit und emotionale Reaktionen können Beziehungen belasten – ohne böse Absicht.</p>
+      <ul>
+        <li>Unterbrechungen und „Gedankenspringen" im Gespräch wirken unhöflich, entstehen aber aus Impulsivität, nicht aus Desinteresse.</li>
+        <li>Vergesslichkeit und das Nicht-Einhalten von Absprachen erzeugen Konflikte in Partnerschaft, Familie und Beruf.</li>
+        <li>Viele Betroffene haben durch wiederholte negative Erfahrungen ein Muster von Scham und sozialem Rückzug entwickelt.</li>
+      </ul>
+      <div class="wissen-callout"><b>Therapie-Fokus:</b> Offene Kommunikation über ADHS, Kompensationsstrategien (Notizbuch, Erinnerungen) und gezielte soziale Übungen helfen, Beziehungen zu stabilisieren.</div>
+      <p><b>Mini-Übung:</b> Überlege im Modul 5, in welchem sozialen Bereich ADHS die größte Rolle spielt. Was könntest du dort als nächsten Schritt ausprobieren?</p>`
+  },
+  {
+    id: 'w6', icon: '💛', title: 'Modul 6: Selbstwert',
+    sub: 'Wenn ein Leben mit ADHS Spuren hinterlässt', tag: 'Modul 6',
+    body: `<p>Viele Erwachsene mit ADHS tragen eine lange Geschichte von Misserfolgen, Kritik und dem Gefühl, „nicht zu funktionieren" mit sich. Das prägt das Selbstbild tiefgreifend.</p>
+      <ul>
+        <li>Negative Glaubenssätze wie „Ich bin faul", „Ich schaffe das nie" entstehen durch wiederholtes Scheitern an Aufgaben, die andere scheinbar mühelos erledigen.</li>
+        <li>Selbstkritik und Scham sind bei ADHS häufiger als bei anderen psychischen Störungen.</li>
+        <li>Gleichzeitig haben viele Betroffene ausgeprägte Stärken: Kreativität, Begeisterungsfähigkeit, Empathie und Ausdauer bei interessanten Themen.</li>
+      </ul>
+      <div class="wissen-callout"><b>Therapie-Fokus:</b> ADHS als Teil der eigenen Geschichte annehmen, negative Bewertungen hinterfragen und den Fokus aktiv auf Ressourcen und Fortschritte lenken.</div>
+      <p><b>Mini-Übung:</b> Schreibe im Modul 6 drei Situationen auf, in denen ADHS dir auch geholfen hat oder in denen du trotzdem erfolgreich warst.</p>`
+  }
+];
+
+function renderWissenList() {
+  const list = document.getElementById('wissen-list');
+  if (!list) return;
+  list.innerHTML = WISSEN_ITEMS.map(item => `
+    <div class="wissen-card" onclick="openWissen('${item.id}')">
+      <div class="wissen-icon">${item.icon}</div>
+      <div class="wissen-main">
+        <div class="wissen-title">${item.title}</div>
+        <div class="wissen-sub">${item.sub}</div>
+      </div>
+      <div class="wissen-pill">${item.tag}</div>
+    </div>
+  `).join('');
+  openWissen(WISSEN_ITEMS[0].id);
+}
+
+function openWissen(id) {
+  const item = WISSEN_ITEMS.find(w => w.id === id);
+  const detail = document.getElementById('wissen-detail');
+  if (!item || !detail) return;
+  // highlight selected
+  document.querySelectorAll('.wissen-card').forEach(c => c.style.borderColor = '');
+  const sel = document.querySelector(`.wissen-card[onclick="openWissen('${id}')"]`);
+  if (sel) sel.style.borderColor = 'var(--green)';
+  detail.innerHTML = `
+    <div class="wissen-detail-card">
+      <div class="wissen-detail-tag">${item.tag}</div>
+      <div class="wissen-detail-title">${item.title}</div>
+      <div class="wissen-detail-body">${item.body}</div>
+    </div>
+  `;
+  detail.scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+
+
+// ===================== CHECK-IN =====================
+function renderIch() {
+  const d = new Date();
+  document.getElementById('checkin-day').textContent = d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+  const sliders = document.getElementById('checkin-sliders');
+  sliders.innerHTML = '';
+  const today = ls('checkin_today') || {};
+  CHECKIN_DIMS.forEach(dim => {
+    const val = today[dim.key] !== undefined ? today[dim.key] : 5;
+    sliders.innerHTML += `<div style="margin-bottom:14px">
+      <div class="checkin-label">${dim.label} <span class="checkin-val" id="val-${dim.key}">${val}</span></div>
+      <div class="slider-wrap">
+        <input type="range" min="0" max="10" value="${val}" id="sl-${dim.key}" oninput="updateSlider('${dim.key}',this.value)">
+        <div class="slider-labels"><span>${dim.min}</span><span>${dim.max}</span></div>
+      </div>
+    </div>`;
+  });
+  const note = document.getElementById('checkin-note');
+  if (note) note.value = today.note || '';
+  renderCheckinHistory();
+}
+
+function updateSlider(key, val) {
+  document.getElementById('val-' + key).textContent = val;
+  const today = ls('checkin_today') || {};
+  today[key] = parseInt(val);
+  ls('checkin_today', today);
+}
+
+function saveCheckinNote() {
+  const today = ls('checkin_today') || {};
+  today.note = document.getElementById('checkin-note').value;
+  ls('checkin_today', today);
+}
+
+function saveCheckin() {
+  const today = ls('checkin_today') || {};
+  const d = new Date().toLocaleDateString('de-DE');
+  const updatedToday = { ...today, date: d };
+  ls('checkin_today', updatedToday);
+  const history = ls('checkin_history') || [];
+  const existing = history.findIndex(h => h.date === d);
+  const entry = { date: d, ...updatedToday, ts: Date.now() };
+  if (existing >= 0) history[existing] = entry; else history.unshift(entry);
+  ls('checkin_history', history.slice(0, 30));
+  const btn = document.querySelector('#screen-ich .btn-primary');
+  if (btn) { btn.textContent = '✓ Gespeichert!'; btn.style.background = 'var(--green-dark)'; setTimeout(() => { btn.textContent = 'Check-in speichern ✓'; btn.style.background = ''; }, 1800); }
+  renderCheckinHistory();
+  renderHomeProgress();
+}
+
+function renderCheckinHistory() {
+  const history = ls('checkin_history') || [];
+  // SVG Chart
+  const chartContainer = document.getElementById('checkin-chart');
+  if (chartContainer && history.length >= 2) {
+    const pts = history.slice(0, 14).reverse();
+    const dims = ['focus','energy','mood','stress'];
+    const colors = ['#2d8c6a','#f59e0b','#6366f1','#ef4444'];
+    const labels = ['Fokus','Energie','Stimmung','Unruhe'];
+    const W = 320, H = 120, padL = 6, padR = 6, padT = 8, padB = 20;
+    const n = pts.length;
+    const xStep = (W - padL - padR) / Math.max(n - 1, 1);
+    function toY(v) { return padT + (H - padT - padB) * (1 - (v||0) / 10); }
+    function toX(i) { return padL + i * xStep; }
+    let paths = '';
+    dims.forEach(function(dim, di) {
+      const d = pts.map(function(p, i) { return (i===0?'M':'L') + toX(i).toFixed(1) + ',' + toY(p[dim]||0).toFixed(1); }).join(' ');
+      paths += '<path d="' + d + '" fill="none" stroke="' + colors[di] + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
+    });
+    const labelFirst = pts[0].date.split('.').slice(0,2).join('.');
+    const labelLast = pts[pts.length-1].date.split('.').slice(0,2).join('.');
+    const legend = dims.map(function(d,i) { return '<span style="display:inline-flex;align-items:center;gap:4px;font-size:10px;color:' + colors[i] + ';font-weight:700"><span style="display:inline-block;width:10px;height:2px;background:' + colors[i] + ';border-radius:2px"></span>' + labels[i] + '</span>'; }).join('');
+    const gridLines = [0,2.5,5,7.5,10].map(function(v) { return '<line x1="' + padL + '" y1="' + toY(v).toFixed(1) + '" x2="' + (W-padR) + '" y2="' + toY(v).toFixed(1) + '" stroke="var(--border)" stroke-width="0.5" stroke-dasharray="3,3"/>'; }).join('');
+    chartContainer.innerHTML = '<div style="background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-bottom:14px">'
+      + '<div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:var(--text-light);margin-bottom:10px">Verlauf (letzte ' + n + ' Eintraege)</div>'
+      + '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block">'
+      + '<line x1="' + padL + '" y1="' + (H-padB) + '" x2="' + (W-padR) + '" y2="' + (H-padB) + '" stroke="var(--border)" stroke-width="1"/>'
+      + gridLines + paths
+      + '<text x="' + padL + '" y="' + (H-4) + '" font-size="9" fill="var(--text-light)">' + labelFirst + '</text>'
+      + '<text x="' + (W-padR) + '" y="' + (H-4) + '" font-size="9" fill="var(--text-light)" text-anchor="end">' + labelLast + '</text>'
+      + '</svg>'
+      + '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">' + legend + '</div></div>';
+  } else if (chartContainer) {
+    chartContainer.innerHTML = '';
+  }
+  const container = document.getElementById('checkin-history');
+  if (!history.length) { container.innerHTML = '<div class="empty-state">Noch kein Check-in gespeichert.</div>'; return; }
+  container.innerHTML = history.slice(0, 7).map(h => `
+    <div class="history-item">
+      <span class="history-date">${h.date}</span>
+      <div class="history-scores">
+        <span class="score-chip" title="Fokus"> ${h.focus ?? '–'}</span>
+        <span class="score-chip" title="Energie"> ${h.energy ?? '–'}</span>
+        <span class="score-chip" title="Unruhe"> ${h.stress ?? '–'}</span>
+        <span class="score-chip" title="Stimmung"> ${h.mood ?? '–'}</span>
+      </div>
+    </div>`).join('');
+}
+
+// ===================== EXPORT =====================
+function showExport() {
+  // Collect all exercise answers grouped by module
+  const SECTIONS = [
+    { id: 'org',        label: 'Modul 1 – Organisation & Aufschieben', keys: [
+      { key: 'org_s0_where',    label: 'Wo merkst du Anlaufschwierigkeiten?' },
+      { key: 'org_s1_onetask',  label: 'Deine eine wichtige Aufgabe' },
+      { key: 'org_s2_task',     label: '5-Minuten-Start' },
+      { key: 'org_s3_lists',    label: 'Heute- / Nicht-heute-Liste' },
+      { key: 'org_s4_ifthen',   label: 'Wenn-Dann-Plan' },
+      { key: 'org_s5_reward',   label: 'Belohnung' },
+    ]},
+    { id: 'focus',      label: 'Modul 2 – Aufmerksamkeit & Fokus', keys: [
+      { key: 'focus_s0_situations', label: 'Fokus-Herausforderungen' },
+      { key: 'focus_s1_block',      label: 'Ablenkungsblock-Strategie' },
+      { key: 'focus_s2_parking',    label: 'Gedanken-Parkplatz' },
+      { key: 'focus_s3_env',        label: 'Meine Fokusumgebung' },
+    ]},
+    { id: 'time',       label: 'Modul 3 – Zeit & Routinen', keys: [
+      { key: 'time_s0_where',    label: 'Zeitwahrnehmung' },
+      { key: 'time_s1_blocks',   label: 'Zeitblöcke' },
+      { key: 'time_s2_morning',  label: 'Morgenroutine' },
+      { key: 'time_s3_evening',  label: 'Abendroutine' },
+    ]},
+    { id: 'emotion',    label: 'Modul 4 – Emotionen & Selbstkritik', keys: [
+      { key: 'emotion_s0_situations', label: 'Intensive Reaktionssituationen' },
+      { key: 'emotion_s1_thoughts',   label: 'Automatischer Gedanke' },
+      { key: 'emotion_s2_compassion', label: 'Selbstmitgefühl-Satz' },
+      { key: 'emotion_s3_skills',     label: 'Notfall-Skills' },
+    ]},
+    { id: 'social',     label: 'Modul 5 – Soziale Situationen', keys: [
+      { key: 'social_s0_situations', label: 'Soziale Herausforderungen' },
+      { key: 'social_s1_listening',  label: 'Zuhör-Strategie' },
+      { key: 'social_s2_disclosure', label: 'Selbstoffenbarung' },
+      { key: 'social_s3_impulse',    label: 'Impuls-Strategie' },
+    ]},
+    { id: 'selbstwert', label: 'Modul 6 – Selbstwert & Identität', keys: [
+      { key: 'sw_s0_beliefs',   label: 'Negative Glaubenssätze' },
+      { key: 'sw_s1_strengths', label: 'Meine Stärken' },
+      { key: 'sw_s2_reframe',   label: 'Gegenbeweise' },
+      { key: 'sw_s3_narrative', label: 'Mein neues Narrativ' },
+    ]},
+  ];
+
+  function valToText(val) {
+    if (!val) return null;
+    if (typeof val === 'string') return val.trim() || null;
+    if (val.today || val.later) return (val.today ? 'Heute: ' + val.today : '') + (val.later ? ' | Nicht heute: ' + val.later : '');
+    if (val['if'] || val['then']) return 'Wenn: ' + (val['if']||'\u2013') + ' | Dann: ' + (val['then']||'\u2013');
+    return null;
+  }
+
+  // Build text report
+  const date = new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const history = ls('checkin_history') || [];
+  const last7 = history.slice(0, 7);
+  let checkinLines = 'Noch keine Daten';
+  if (last7.length) {
+    const avg = k => (last7.reduce((a,b) => a + (b[k]||0), 0) / last7.length).toFixed(1);
+    checkinLines = `Fokus: ${avg('focus')}/10  |  Energie: ${avg('energy')}/10  |  Stimmung: ${avg('mood')}/10  |  Unruhe: ${avg('stress')}/10
+(Durchschnitt der letzten ${last7.length} Einträge)`;
+  }
+
+  let reportLines = [
+    '════════════════════════════════════════',
+    '  FOCUSFLOW – THERAPIEBERICHT',
+    `  Erstellt am: ${date}`,
+    '════════════════════════════════════════',
+    '',
+    '── CHECK-IN VERLAUF ──────────────────',
+    checkinLines,
+    '',
+  ];
+
+  SECTIONS.forEach(sec => {
+    const prog = ls('prog_' + sec.id) || 0;
+    const entries = sec.keys.map(k => ({ label: k.label, text: valToText(ls(k.key)) })).filter(e => e.text);
+    if (!entries.length) return;
+    reportLines.push(`── ${sec.label} ──`);
+    reportLines.push(`Fortschritt: ${prog} von ${sec.keys.length} Schritten`);
+    entries.forEach(e => {
+      reportLines.push('');
+      reportLines.push(`▸ ${e.label}`);
+      e.text.split('\n').forEach(l => reportLines.push('  ' + l));
+    });
+    reportLines.push('');
+  });
+
+  reportLines.push('════════════════════════════════════════');
+  reportLines.push('Erstellt mit FocusFlow');
+  reportLines.push('Basis: S3-Leitlinie ADHS, Safren et al., SolantoMCT');
+
+  const report = reportLines.join('\n');
+
+  // Build HTML sections for modal preview
+  function buildPreviewHTML() {
+    let out = '';
+    SECTIONS.forEach(sec => {
+      const entries = sec.keys.map(k => ({ label: k.label, text: valToText(ls(k.key)) })).filter(e => e.text);
+      if (!entries.length) return;
+      out += `<div style="margin-bottom:18px">
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:var(--text-light);margin-bottom:8px">${sec.label}</div>
+        ${entries.map(e => `
+          <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:11px 13px;margin-bottom:6px">
+            <div style="font-size:11px;font-weight:700;color:var(--green-dark);margin-bottom:4px">${e.label}</div>
+            <div style="font-size:13px;color:var(--text);white-space:pre-line;line-height:1.6">${e.text}</div>
+          </div>`).join('')}
+      </div>`;
+    });
+    return out || '<div style="color:var(--text-light);font-size:13px;text-align:center;padding:24px">Noch keine Übungsantworten vorhanden.</div>';
+  }
+
+  function getAllData() {
+    const data = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key.startsWith('ff_')) {
+        try { data[key] = JSON.parse(localStorage.getItem(key)); }
+        catch(e) { data[key] = localStorage.getItem(key); }
+      }
+    }
+    return data;
+  }
+
+  function exportJSON() {
+    const data = getAllData();
+    const json = JSON.stringify({ version: 1, exported: new Date().toISOString(), data }, null, 2);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'FocusFlow_Backup_' + new Date().toISOString().slice(0,10) + '.json';
+    a.click(); URL.revokeObjectURL(url);
+  }
+
+  function importJSON(file) {
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        const parsed = JSON.parse(e.target.result);
+        const entries = parsed.data || parsed;
+        let count = 0;
+        for (const [k, v] of Object.entries(entries)) {
+          if (k.startsWith('ff_')) { localStorage.setItem(k, JSON.stringify(v)); count++; }
+        }
+        importStatus.textContent = '✓ ' + count + ' Einträge importiert. Seite wird neu geladen...';
+        importStatus.style.color = 'var(--green-dark)';
+        setTimeout(() => location.reload(), 1800);
+      } catch(err) {
+        importStatus.textContent = 'Fehler beim Importieren. Ist es eine gültige FocusFlow-Datei?';
+        importStatus.style.color = '#dc2626';
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  const modal = document.createElement('div');
+  modal.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.45);z-index:999;display:flex;align-items:flex-end;justify-content:center;padding:0';
+  modal.innerHTML = `
+  <div style="background:white;border-radius:20px 20px 0 0;padding:0;width:100%;max-width:480px;max-height:92vh;overflow:hidden;display:flex;flex-direction:column;">
+
+    <div style="padding:20px 20px 14px;border-bottom:1px solid var(--border);flex-shrink:0">
+      <div style="font-size:18px;font-weight:800;color:var(--text);letter-spacing:-0.5px">Therapiebericht</div>
+      <div style="font-size:12px;color:var(--text-muted);margin-top:2px">${date}</div>
+    </div>
+
+    <div style="display:flex;border-bottom:1px solid var(--border);flex-shrink:0">
+      <button id="tab-preview" onclick="switchReportTab('preview')" style="flex:1;padding:11px;border:none;background:var(--green);color:white;font-size:13px;font-weight:700;cursor:pointer;font-family:var(--font)">Übersicht</button>
+      <button id="tab-text" onclick="switchReportTab('text')" style="flex:1;padding:11px;border:none;background:var(--bg);color:var(--text-muted);font-size:13px;font-weight:700;cursor:pointer;font-family:var(--font)">Textexport</button>
+      <button id="tab-backup" onclick="switchReportTab('backup')" style="flex:1;padding:11px;border:none;background:var(--bg);color:var(--text-muted);font-size:13px;font-weight:700;cursor:pointer;font-family:var(--font)">Backup</button>
+    </div>
+
+    <div style="overflow-y:auto;flex:1;padding:16px 20px" id="report-tab-content">
+      <div id="report-preview">${buildPreviewHTML()}</div>
+      <div id="report-text" style="display:none">
+        <textarea id="report-textarea" readonly style="width:100%;height:340px;font-family:monospace;font-size:11px;padding:12px;border:1px solid var(--border);border-radius:10px;resize:none;background:var(--bg);color:var(--text);line-height:1.6"></textarea>
+        <button onclick="navigator.clipboard.writeText(document.getElementById('report-textarea').value).then(()=>{this.textContent='✓ Kopiert!';setTimeout(()=>{this.textContent='In Zwischenablage kopieren'},2000)})" style="width:100%;padding:12px;background:var(--green);color:white;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;margin-top:10px;font-family:var(--font)">In Zwischenablage kopieren</button>
+      </div>
+      <div id="report-backup" style="display:none;display:flex;flex-direction:column;gap:10px">
+        <button id="btn-export-json" style="width:100%;padding:13px;background:var(--green-light);color:var(--green-dark);border:1.5px solid var(--green-mid);border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;font-family:var(--font)">Backup exportieren (.json)</button>
+        <label style="width:100%;padding:13px;background:var(--bg);color:var(--text-muted);border:1.5px solid var(--border);border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;text-align:center;display:block;font-family:var(--font)">
+          Backup importieren
+          <input type="file" accept=".json" id="import-file-input" style="display:none">
+        </label>
+        <div id="import-status" style="font-size:12px;min-height:16px;color:var(--text-muted)"></div>
+      </div>
+    </div>
+
+    <div style="padding:12px 20px 24px;border-top:1px solid var(--border);flex-shrink:0">
+      <button onclick="this.closest('[style*=fixed]').remove()" style="width:100%;padding:12px;background:var(--bg);color:var(--text-muted);border:1.5px solid var(--border);border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;font-family:var(--font)">Schließen</button>
+    </div>
+  </div>`;
+
+  document.body.appendChild(modal);
+  const reportTA = modal.querySelector('#report-textarea');
+  if (reportTA) reportTA.value = report;
+
+  const importStatus = modal.querySelector('#import-status');
+  modal.querySelector('#btn-export-json').addEventListener('click', exportJSON);
+  modal.querySelector('#import-file-input').addEventListener('change', function() {
+    if (this.files[0]) importJSON(this.files[0]);
+  });
+  modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
+
+  window.switchReportTab = function(tab) {
+    ['preview','text','backup'].forEach(t => {
+      const el = modal.querySelector('#report-' + t);
+      const btn = modal.querySelector('#tab-' + t);
+      if (el) el.style.display = t === tab ? '' : 'none';
+      if (btn) {
+        btn.style.background = t === tab ? 'var(--green)' : 'var(--bg)';
+        btn.style.color = t === tab ? 'white' : 'var(--text-muted)';
+      }
+    });
+  };
+}
+
+
+// ===================== INIT =====================
+// Fortschritt initial setzen, falls nicht vorhanden
+if(ls('prog_org') === null){ ls('prog_org', 0); }
+  if(!ls('start_date')){ ls('start_date', new Date().toISOString()); }
+document.addEventListener('DOMContentLoaded', function() {
+  checkOnboarding();
+  renderHome();
+  renderHeute();
+  loadReminders();
+  checkInAppReminders();
+  dialogInit();
+  renderBraindumpHistory();
+  document.getElementById('heute-date').textContent = new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+});
+
+
+  // ── ASRS-6 SCREENING ──
+  const ASRS_ITEMS = [
+    'Wie oft haben Sie Schwierigkeiten, eine Aufgabe abzuschließen, wenn die schwierigen Teile bereits erledigt sind?',
+    'Wie oft haben Sie Probleme, Dinge in Ordnung zu bringen, wenn Sie eine Aufgabe erledigen müssen, die Organisationsgeschick verlangt?',
+    'Wie oft haben Sie Probleme, sich an Termine oder Verpflichtungen zu erinnern?',
+    'Wenn Sie eine Aufgabe beginnen müssen, die Konzentration erfordert – wie oft schieben Sie den Beginn hinaus?',
+    'Wie oft zappeln oder winden Sie sich, wenn Sie längere Zeit sitzen sollen?',
+    'Wie oft fühlen Sie sich überaktiv, als waeren Sie von einem Motor angetrieben?'
+  ];
+  const ASRS_LABELS = ['Nie','Selten','Manchmal','Oft','Sehr oft'];
+  // Cutoffs: items 0-2 → ≥2 positive; items 3-5 → ≥3 positive
+  const ASRS_CUTOFFS = [2,2,2,3,3,3];
+  let asrsAnswers = new Array(6).fill(-1);
+
+  function initASRS() {
+    const container = document.getElementById('asrs-questions');
+    if (!container) return;
+    container.innerHTML = ASRS_ITEMS.map((q,i) => `
+      <div class="asrs-q">
+        <div class="asrs-q-text"><span class="asrs-q-num">${i+1}</span>${q}</div>
+        <div class="asrs-options">
+          ${ASRS_LABELS.map((l,v) => `<div class="asrs-opt" onclick="selectASRS(${i},${v},this)">${l}</div>`).join('')}
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function selectASRS(qIdx, val, el) {
+    asrsAnswers[qIdx] = val;
+    el.closest('.asrs-options').querySelectorAll('.asrs-opt').forEach(o => o.classList.remove('selected'));
+    el.classList.add('selected');
+    const allAnswered = asrsAnswers.every(a => a >= 0);
+    const btn = document.getElementById('asrs-submit-btn');
+    btn.style.opacity = allAnswered ? '1' : '0.4';
+    btn.style.pointerEvents = allAnswered ? 'auto' : 'none';
+  }
+
+  function submitASRS() {
+    const positiveCount = asrsAnswers.filter((v,i) => v >= ASRS_CUTOFFS[i]).length;
+    const totalScore = asrsAnswers.reduce((a,b) => a+b, 0);
+    const positive = positiveCount >= 4;
+    ls('asrs_score', totalScore);
+    ls('asrs_positive', positive);
+    ls('asrs_date', new Date().toISOString());
+    renderASRSResult(positive, positiveCount, totalScore);
+    onbNext(5);
+  }
+
+  function skipASRS() {
+    ls('asrs_skipped', true);
+    renderASRSResult(null, 0, 0);
+    onbNext(5);
+  }
+
+  function renderASRSResult(positive, positiveCount, totalScore) {
+    const el = document.getElementById('asrs-result-content');
+    if (!el) return;
+    if (positive === null) {
+      el.innerHTML = `
+        <div class="asrs-result-icon">📋</div>
+        <div class="asrs-result-title">Screening übersprungen</div>
+        <div class="asrs-result-body">Kein Problem – FocusFlow begleitet dich unabhängig davon. Du kannst das Screening jederzeit im <b>Ich</b>-Bereich nachholen.</div>
+      `;
+      return;
+    }
+    if (positive) {
+      el.innerHTML = `
+        <div class="asrs-result-icon">🟡</div>
+        <div class="asrs-result-title">Hinweis auf ADHS-typische Muster</div>
+        <div class="asrs-result-badge">${positiveCount}/6 Kriterien erfüllt</div>
+        <div class="asrs-result-body">Deine Antworten zeigen Muster, die bei ADHS häufig vorkommen. FocusFlow ist genau fuer dich gemacht.<br><br>Dieses Screening <b>ersetzt keine Diagnose</b> – bitte sprich mit einem Arzt oder einer Psychotherapeutin.</div>
+        <div class="asrs-disclaimer">⚕️ ASRS-v1.1 (WHO/Kessler et al.) ist ein Screening-Instrument, kein Diagnosewerkzeug. Ein positives Ergebnis bedeutet nicht zwingend eine ADHS-Diagnose.</div>
+      `;
+    } else {
+      el.innerHTML = `
+        <div class="asrs-result-icon">🟢</div>
+        <div class="asrs-result-title">Wenige Auffälligkeiten</div>
+        <div class="asrs-result-badge">${positiveCount}/6 Kriterien erfüllt</div>
+        <div class="asrs-result-body">Deine Antworten zeigen weniger ADHS-typische Muster. FocusFlow kann dir trotzdem helfen – Konzentration, Organisation und Selbstmanagement profitieren alle davon.</div>
+        <div class="asrs-disclaimer">⚕️ Dieses Screening ersetzt keine Fachdiagnose. Bei anhaltenden Beschwerden wende dich an eine Fachkraft.</div>
+      `;
+    }
+  }
+
+  // initASRS is called from onbNext above
+
+
+
+
+// ===================== VERLAUF CHART =====================
+const CHART_COLORS = {
+  focus:  '#3dba8a',
+  energy: '#f59e0b',
+  stress: '#ef4444',
+  mood:   '#8b5cf6'
+};
+const CHART_LABELS = {
+  focus: 'Fokus', energy: 'Energie', stress: 'Unruhe', mood: 'Stimmung'
+};
+
+function renderCheckinChart() {
+  const container = document.getElementById('checkin-chart');
+  if (!container) return;
+  const history = (ls('checkin_history') || []).slice(0, 14).reverse();
+  if (history.length < 2) {
+    container.innerHTML = `<div class="chart-wrap"><div class="chart-title">📈 Verlauf</div><div class="chart-empty">Noch zu wenig Daten.<br>Fülle 2 Tage Check-in aus, um den Verlauf zu sehen.</div></div>`;
+    return;
+  }
+  const keys = ['focus','energy','stress','mood'];
+  const W = 320, H = 140, PL = 28, PR = 10, PT = 10, PB = 24;
+  const w = W - PL - PR, h = H - PT - PB;
+  const n = history.length;
+  const xStep = n > 1 ? w / (n - 1) : w;
+  let paths = '';
+  let dots = '';
+  keys.forEach(key => {
+    const color = CHART_COLORS[key];
+    const points = history.map((entry, i) => {
+      const val = entry[key] !== undefined ? entry[key] : null;
+      if (val === null) return null;
+      const x = PL + i * xStep;
+      const y = PT + h - (val / 10) * h;
+      return { x, y, val };
+    });
+    let d = '';
+    let prevNull = true;
+    points.forEach(p => {
+      if (!p) { prevNull = true; return; }
+      d += prevNull ? `M${p.x.toFixed(1)},${p.y.toFixed(1)}` : `L${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+      prevNull = false;
+    });
+    if (d) paths += `<path d="${d}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>`;
+    points.forEach(p => {
+      if (!p) return;
+      dots += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.5" fill="${color}" stroke="var(--bg)" stroke-width="1.5"/>`;
+    });
+  });
+  let xLabels = '';
+  history.forEach((entry, i) => {
+    if (n > 7 && i % 2 !== 0) return;
+    const x = PL + i * xStep;
+    const parts = entry.date.split('.');
+    const label = parts.length >= 2 ? `${parts[0]}.${parts[1]}.` : entry.date;
+    xLabels += `<text x="${x.toFixed(1)}" y="${H - 4}" text-anchor="middle" font-size="9" fill="var(--text-muted)">${label}</text>`;
+  });
+  let grid = '';
+  [0,2,4,6,8,10].forEach(v => {
+    const y = PT + h - (v / 10) * h;
+    grid += `<line x1="${PL}" y1="${y.toFixed(1)}" x2="${W - PR}" y2="${y.toFixed(1)}" stroke="var(--border)" stroke-width="1"/>`;
+    grid += `<text x="${PL - 4}" y="${(y + 3).toFixed(1)}" text-anchor="end" font-size="9" fill="var(--text-light)">${v}</text>`;
+  });
+  const legendHTML = keys.map(k =>
+    `<div class="chart-legend-item"><div class="chart-legend-dot" style="background:${CHART_COLORS[k]}"></div>${CHART_LABELS[k]}</div>`
+  ).join('');
+  container.innerHTML = `
+    <div class="chart-wrap">
+      <div class="chart-title">📈 Verlauf der letzten ${history.length} Tage</div>
+      <div class="chart-legend">${legendHTML}</div>
+      <svg class="chart-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">
+        ${grid}${paths}${dots}${xLabels}
+      </svg>
+    </div>
+  `;
+}
+
+
+</script>
